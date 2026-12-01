@@ -1,0 +1,10 @@
+{
+  "$schema": "./node_modules/ng-packagr/ng-package.schema.json",
+  "dest": "./dist",
+  "assets": ["REFERENCE.md", "LICENSE"],
+  "lib": {
+    "entryFile": "src/public-api.ts",
+    "flatModuleFile": "magicx-eng-ai-autocomplete-angular"
+  },
+  "allowedNonPeerDependencies": ["@magicx-eng/ai-autocomplete-vanilla", "tslib"]
+}

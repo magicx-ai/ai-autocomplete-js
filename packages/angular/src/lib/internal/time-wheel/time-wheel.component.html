@@ -1,0 +1,46 @@
+<!-- One click listener for the whole wheel (see onClick): the wheel appears
+     when a response lands, and content that appears mid-tap carrying its own
+     listeners cancels the tap on iOS. -->
+<div
+  class="magicx-aia-time-wheel"
+  data-aia-time-wheel=""
+  role="group"
+  [attr.aria-label]="label"
+  (mousedown)="preventBlur($event)"
+  (click)="onClick($event)"
+>
+  <!-- The wheels are a pointer surface; keyboard users move the time from the
+       input. So the columns are hidden from AT and the time is announced
+       from here instead. -->
+  <span class="magicx-aia-time-wheel-value" data-aia-time-value="" aria-live="polite">{{
+    valueLabel
+  }}</span>
+  <div class="magicx-aia-time-wheel-columns" aria-hidden="true">
+    <div class="magicx-aia-time-wheel-band"></div>
+    <ng-container *ngFor="let column of columns; trackBy: trackByColumn">
+      <span *ngIf="column === 'minute'" class="magicx-aia-time-wheel-separator">:</span>
+      <div
+        #wheelColumn
+        class="magicx-aia-time-wheel-column"
+        [attr.data-aia-time-column]="column"
+        (scroll)="onScroll(column, $event)"
+      >
+        <div
+          *ngFor="let row of rowsOf(column); let i = index; trackBy: trackByRow"
+          class="magicx-aia-time-wheel-row"
+          [class.magicx-aia-time-wheel-row--selected]="i === indexOf(column)"
+          data-aia-time-row=""
+          [attr.data-aia-time-column]="column"
+          [attr.data-aia-index]="i"
+        >
+          {{ row.label }}
+        </div>
+      </div>
+    </ng-container>
+  </div>
+  <!-- Out of the tab order, as the calendar's buttons are: Tab is bound to the
+       dropdown, and Enter in the input already commits a moved wheel. -->
+  <button type="button" tabindex="-1" class="magicx-aia-time-wheel-done" data-aia-time-done="">
+    {{ doneLabel }}
+  </button>
+</div>

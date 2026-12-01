@@ -1,0 +1,88 @@
+<div class="magicx-aia-datepicker" data-aia-datepicker="">
+  <div class="magicx-aia-datepicker-header">
+    <!-- tabIndex -1 for the same reason the skip button is: Tab is already
+         bound to walking the dropdown's options. -->
+    <button
+      type="button"
+      tabindex="-1"
+      class="magicx-aia-datepicker-nav"
+      data-aia-date-prev=""
+      aria-label="Previous month"
+      (mousedown)="preventBlur($event)"
+      (click)="previousMonth.emit()"
+    >
+      &lsaquo;
+    </button>
+    <span class="magicx-aia-datepicker-month" data-aia-date-month="" aria-live="polite">
+      {{ monthLabel }}
+    </span>
+    <button
+      type="button"
+      tabindex="-1"
+      class="magicx-aia-datepicker-nav"
+      data-aia-date-next=""
+      aria-label="Next month"
+      (mousedown)="preventBlur($event)"
+      (click)="nextMonth.emit()"
+    >
+      &rsaquo;
+    </button>
+  </div>
+
+  <!-- Decorative: each cell announces its own full date, so repeating the
+       column letters to AT adds noise — and the duplicate T/S would be
+       meaningless read aloud anyway. -->
+  <div class="magicx-aia-datepicker-weekdays" aria-hidden="true">
+    <span class="magicx-aia-datepicker-weekday" *ngFor="let label of weekdays">{{ label }}</span>
+  </div>
+
+  <div class="magicx-aia-datepicker-grid" data-aia-date-grid="">
+    <ng-container *ngFor="let option of options; trackBy: trackByCell; let i = index">
+      <!-- Padding for the days before the 1st / after the last. Non-tappable,
+           so arrow navigation skips it; hidden from AT so the month reads as
+           its own days and nothing else. -->
+      <div
+        *ngIf="dayOf(option) === null; else dayCell"
+        [id]="listboxId + '-option-' + i"
+        role="option"
+        data-aia-option=""
+        data-aia-date-cell=""
+        aria-hidden="true"
+        [attr.aria-selected]="false"
+        tabindex="-1"
+        class="magicx-aia-date-cell magicx-aia-date-cell--blank"
+      ></div>
+
+      <ng-template #dayCell>
+        <!-- A day already gone by is de-emphasized, not disabled: it renders
+             dimmed but stays every bit as pickable as the rest of the month. -->
+        <div
+          [id]="listboxId + '-option-' + i"
+          role="option"
+          data-aia-option=""
+          data-aia-date-cell=""
+          [attr.aria-selected]="i === activeIndex"
+          [attr.aria-label]="option.text"
+          tabindex="0"
+          class="magicx-aia-date-cell magicx-aia-date-cell--day"
+          [class.magicx-aia-date-cell--past]="isPast(option)"
+          [class.magicx-aia-date-cell--highlighted]="i === activeIndex"
+          [class.magicx-aia-date-cell--today]="isToday(option)"
+          [class.magicx-aia-date-cell--in-range]="isInRange(option)"
+          [class.magicx-aia-date-cell--selected]="isSelected(option)"
+          [class.magicx-aia-date-cell--reference]="isReference(option)"
+          [class.magicx-aia-date-cell--pressed]="i === pressedIndex"
+          (click)="onSelect(option, i)"
+          (keydown)="onKeyDown($event, option, i)"
+          (mouseenter)="highlight.emit(i)"
+          (mouseleave)="unhighlight.emit(i)"
+        >
+          <!-- The cell paints the day number; `option.text` is the full
+               committed value ("March 23 2026") and is what AT announces,
+               since that is what selecting it puts in the input. -->
+          <span class="magicx-aia-date-cell-number">{{ dayOf(option) }}</span>
+        </div>
+      </ng-template>
+    </ng-container>
+  </div>
+</div>

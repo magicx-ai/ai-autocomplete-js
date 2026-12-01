@@ -1,0 +1,40 @@
+.aia-cluster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--aia-cluster-gap, 0.5rem);
+}
+/* Inline-level variant — used when the cluster must sit inline (e.g. inside
+   a contentEditable). Rendered on a <span> so it's valid inline content. */
+.aia-cluster[data-inline] {
+  display: inline-flex;
+}
+.aia-cluster[data-nowrap] {
+  flex-wrap: nowrap;
+}
+.aia-cluster[data-align="start"] {
+  align-items: start;
+}
+.aia-cluster[data-align="center"] {
+  align-items: center;
+}
+.aia-cluster[data-align="end"] {
+  align-items: end;
+}
+.aia-cluster[data-align="baseline"] {
+  align-items: baseline;
+}
+.aia-cluster[data-justify="start"] {
+  justify-content: start;
+}
+.aia-cluster[data-justify="center"] {
+  justify-content: center;
+}
+.aia-cluster[data-justify="end"] {
+  justify-content: end;
+}
+.aia-cluster[data-justify="between"] {
+  justify-content: space-between;
+}
+.aia-cluster[data-justify="around"] {
+  justify-content: space-around;
+}

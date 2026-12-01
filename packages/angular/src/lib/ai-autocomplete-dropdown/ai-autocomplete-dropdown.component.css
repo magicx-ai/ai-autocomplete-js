@@ -1,0 +1,560 @@
+/* Mirrors packages/react/src/AIAutocompleteDropdown.module.css verbatim. */
+
+.magicx-aia-dropdown {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  /* Widest the panel gets; `none` lets it span the whole field. */
+  max-width: var(--aia-dropdown-max-width, 544px);
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  /* The left padding derives from --aia-content-inset-left, the token the
+     input wrapper reads for its own left padding. The option text and the
+     parameter label sit 10px inside this padding edge (the option's padding;
+     the pill bar's list wrapper carries the same 10px — see appearance.css),
+     and the product strip is inset to the same line, so the whole panel's
+     content starts exactly under the typed text. max() keeps the padding at
+     zero (never negative, which CSS would clamp anyway) for a token under
+     10px — the input wrapper floors the token at 10px to match. */
+  padding: 10px 8px 10px max(0px, calc(var(--aia-content-inset-left, 16px) - 10px));
+  overflow: hidden;
+  container-type: inline-size;
+  z-index: 10;
+  opacity: 0;
+  pointer-events: none;
+  /* Closed, the panel rests in place, transparent and softly blurred, so it
+     floats in as a dissolve rather than dropping down (the panel's dissolve
+     motion): out is 280ms on a soft ease back to opacity 0 and a 2px
+     blur. */
+  filter: blur(2px);
+  /* The 220ms beat before closing covers the gap between a keystroke that
+     filters every option away and the next response, so typing never blinks
+     the panel out and back. */
+  /* Closed, the panel keeps its full size (the floating box does not collapse
+     it), so pointer-events: none alone would still leave an invisible box
+     over the page: a descendant that sets pointer-events: auto (the pill row,
+     the scroll arrow) takes taps through it, and it stays in the tab order.
+     visibility: hidden once the fade has run removes it from hit testing and
+     focus; the 0s visibility transition waits out the beat and the fade
+     (220ms + 280ms), so the dissolve still plays. */
+  visibility: hidden;
+  transition:
+    opacity 280ms cubic-bezier(0.25, 0.1, 0.25, 1) 220ms,
+    filter 280ms cubic-bezier(0.25, 0.1, 0.25, 1) 220ms,
+    visibility 0s linear 500ms;
+  /* Solid surface is the default (matches the Figma components). Opt into the
+     frosted-glass look with data-aia-surface="glass". */
+  background: var(--aia-surface, #ffffff);
+  /* No stroke by default: the 1px border stays (transparent) so the
+     geometry does not move; set --aia-dropdown-border to draw one. */
+  border: 1px solid var(--aia-dropdown-border, transparent);
+  border-radius: 9px;
+  /* Flat by default; consumers can set --aia-dropdown-shadow for elevation. */
+  box-shadow: var(--aia-dropdown-shadow, none);
+}
+
+/* A calendar has nothing wide to read, so the whole panel narrows with it —
+   the option grid's 544px cap leaves a month floating in empty panel. The
+   :has() argument is the datepicker's data attribute, which all three packages
+   emit identically; only the panel class differs per copy. */
+.magicx-aia-dropdown:has([data-aia-datepicker]) {
+  max-width: var(--aia-date-panel-width, 312px);
+}
+
+/* The time wheel is narrower still — three short wheels and a button. */
+.magicx-aia-dropdown:has([data-aia-time-wheel]) {
+  max-width: var(--aia-time-panel-width, 240px);
+}
+
+.magicx-aia-dropdown[data-aia-surface="glass"] {
+  background: transparent;
+  border-color: transparent;
+  box-shadow:
+    hsla(0, 0%, 100%, 1) -3.2px -3.2px 3.2px -3.2px inset,
+    hsla(0, 0%, 100%, 1) 6.4px 6.4px 1.6px -8px inset,
+    var(--aia-dropdown-bg, transparent) -6.4px 6.4px 1.6px -8px inset,
+    var(--aia-dropdown-bg, transparent) 6.4px -6.4px 1.6px -8px inset,
+    hsla(0, 0%, 100%, 0.15) -1.6px 0px 0px -1.6px inset,
+    hsla(0, 0%, 100%, 0.15) 0px -1.6px 0px -1.6px inset,
+    hsla(0, 0%, 100%, 0.3) 0px 1.6px 0px 0px inset,
+    hsla(0, 0%, 100%, 0.3) 1.6px 0px 0px 0px inset,
+    inset 0 0 30px 5px hsla(0, 0%, 0%, 0.05);
+  backdrop-filter: blur(30px);
+}
+
+/* Opening: the panel dissolves in where it sits — opacity and the 2px blur
+   resolve together over 320ms after a 40ms beat — while the option rows
+   cascade in on top of it. */
+.magicx-aia-dropdown-visible {
+  opacity: 1;
+  pointer-events: auto;
+  filter: none;
+  visibility: visible;
+  transition:
+    opacity 320ms cubic-bezier(0.25, 0.1, 0.25, 1) 40ms,
+    filter 320ms cubic-bezier(0.25, 0.1, 0.25, 1) 40ms,
+    visibility 0s;
+}
+
+/* "More below" scroll arrow — see the core's render/scrollArrow.ts.
+   A bare down chevron at the bottom-centre of the option list, shown while
+   there is more to scroll to — no disc, border or shadow around it. It rests
+   just above the grid's reserved band, or — when a product strip follows the
+   grid — centred on the strip's "Items" label row, off the last option row
+   (--aia-scroll-arrow-bottom is measured and set inline by the controller so
+   it tracks the layout). It never travels with the scroll: the controller toggles
+   data-aia-visible and the only thing that transitions is opacity — a slow,
+   even second in and the same second out. Its one motion is an idle bob, a few
+   pixels up and back over a couple of seconds, running all the time so a fade
+   never restarts it mid-stroke. z-index 4 puts it over the option rows and the
+   footer (z-index 3), whose opaque fade plate would otherwise bury it.
+   Declarations mirror vanilla's .magicx-aia-scroll-arrow and React's
+   .scrollArrow — change all three in the same commit. */
+.magicx-aia-scroll-arrow {
+  position: absolute;
+  left: 50%;
+  bottom: var(--aia-scroll-arrow-bottom, 8px);
+  /* Above the footer (z-index 3): its fade plate is opaque on desktop and
+     would otherwise bury the chevron, which sits half over it by design. */
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: 0 0 0 -16px;
+  padding: 0;
+  /* Just the chevron: the 32px box is the hit target, nothing is drawn on it. */
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(
+    --aia-scroll-arrow-color,
+    var(--aia-option-color, var(--aia-color-text-muted, #c1c4cb))
+  );
+  box-shadow: none;
+  cursor: pointer;
+  pointer-events: none;
+  /* Hidden: transparent, in place. Only opacity ever transitions, so the
+     chevron cannot travel. One second each way — SCROLL_ARROW_FADE_MS in
+     scrollArrow.ts documents this number; change both together. */
+  opacity: 0;
+  transition: opacity 1000ms cubic-bezier(0.4, 0, 0.2, 1);
+  /* The idle bob: 3px up and back, eased both ways, always running. */
+  animation: magicx-aia-scroll-arrow-bob 2600ms ease-in-out infinite;
+}
+
+@keyframes magicx-aia-scroll-arrow-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.magicx-aia-scroll-arrow[data-aia-visible] {
+  pointer-events: auto;
+  opacity: 1;
+}
+
+/* Visible but not yet armed: the arrow is disabled for the length of its
+   fade-in (scrollArrow.ts — a native button appearing clickable cancels an
+   iOS tap in flight). No pointer cursor over a button that takes no click. */
+.magicx-aia-scroll-arrow:disabled {
+  cursor: default;
+}
+
+/* The chevron's size and paint by class — a page's `svg { … }` type rule
+   would otherwise beat its presentation attributes. */
+.magicx-aia-scroll-arrow svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+}
+.magicx-aia-scroll-arrow svg path {
+  fill: none;
+  stroke: currentColor;
+}
+
+.magicx-aia-scroll-arrow:hover {
+  color: var(
+    --aia-scroll-arrow-color-hover,
+    var(--aia-option-color-selected, var(--aia-color-text-default, #fff))
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .magicx-aia-scroll-arrow,
+  .magicx-aia-dropdown {
+    animation-duration: 0s;
+    animation-delay: 0s;
+    transition-duration: 0s;
+    transition-delay: 0s;
+  }
+}
+
+/* The dropdown container owns the 10px/8px edge padding and the 8px section
+   gaps (matching Figma); the pill row adds none. The horizontal scroll + fade
+   live on the inner .magicx-aia-pill-scroll wrapper, NOT the bar itself: the
+   trailing skip button is the bar's other child, and a mask on the bar would
+   fade it out along with the overflowing pills it's meant to sit beside. */
+.magicx-aia-dropdown-pillbar {
+  overflow: hidden;
+}
+
+.magicx-aia-pill-scroll {
+  display: inline-flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 48px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 48px), transparent 100%);
+}
+
+.magicx-aia-pill-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Trailing "skip" button — dismisses the active pill, same action as pressing
+   → at the end of the input. Pinned at the bar's far edge (auto inline-start
+   margin), outside the masked scroller. Typography follows the footer hint
+   (quiet chrome), not the pills. Declarations mirror `.magicx-aia-skip` in the
+   vanilla stylesheet and `.skip` in the React module — change all three in the
+   same commit. */
+.magicx-aia-skip {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: auto;
+  flex-shrink: 0;
+  padding: 5px 8px;
+  border: none;
+  /* Matches the completed-param chip radius, so the hover fill reads as a
+     soft rectangle rather than a capsule. */
+  border-radius: 6px;
+  background: transparent;
+  font-family: inherit;
+  font-size: var(--aia-skip-font-size, 13.5px);
+  line-height: 18px;
+  color: var(--aia-skip-color, var(--aia-footer-hint-color, #505050));
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    color 150ms ease-out,
+    background-color 150ms ease-out,
+    opacity 160ms ease-out;
+}
+
+.magicx-aia-skip:hover {
+  color: var(--aia-skip-color-hover, var(--aia-pill-color, var(--aia-color-text-muted, #c1c4cb)));
+  /* Same fill as a highlighted option row (--aia-option-bg), so the hover
+     reads with the dropdown's own hover language and stays visible on both
+     mode surfaces. */
+  background: var(--aia-skip-hover-bg, var(--aia-option-bg, transparent));
+}
+
+/* Disabled while a request is in flight (and in the press window after a
+   pick, which always starts one): it fades out with the options and back in
+   when the response lands. */
+.magicx-aia-skip:disabled {
+  pointer-events: none;
+  cursor: default;
+  /* 0.01, never 0: iOS reads exactly 0 as hidden, and this button is
+     re-enabled in place, so a tap in flight would be cancelled. */
+  opacity: 0.01;
+}
+
+/* ===== Footer (keyboard hint + AI-Autocomplete branding) =====
+   The footer insets its own 8px horizontally so it stays clear of the
+   dropdown's rounded edges. The top inset (--aia-footer-gap) matches
+   React/vanilla and is half of the --aia-footer-band the option list scrolls
+   under (see appearance.css). */
+
+.magicx-aia-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  /* No right inset: the brand pill's own padding (below) supplies it, so the
+     badge sits as far from the right edge as it does from the bottom — 12px
+     both ways (dropdown padding 10 + pill 2 down, dropdown padding 8 + pill 4
+     across). */
+  padding: var(--aia-footer-gap, 12px) 0 0 8px;
+  /* The fade itself lives in appearance.css, on the footer's background.
+     Paints above the rows it covers: option content sits at z-index 2 (see
+     suggestion-item.component.css) in this same stacking context, so anything
+     lower would end up *behind* the rows. */
+  position: relative;
+  z-index: 3;
+  /* Sitting on top of the list would otherwise swallow clicks and hovers on
+     the rows scrolling under it — only the branding link needs to be hit. */
+  pointer-events: none;
+}
+
+/* The hint / branding row is at least --aia-footer-row-height tall, the
+   height the footer band under the options grid reserves for it
+   (appearance.css). The badge is normally the row's tallest item and holds it
+   there; without it — a consumer hiding the brand link, or a phone, where the
+   keyboard hint is hidden too — the row shrank to the hint's 22px or to
+   nothing, the footer's plate stopped short of the band and the rows scrolling
+   under it showed below the footer (on a phone, the grid ran past the
+   dropdown's bottom edge). The product strip zeroes the band and this floor
+   with it (--aia-footer-row-min-height, appearance.css). */
+.magicx-aia-footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--aia-footer-row-min-height, var(--aia-footer-row-height, 23px));
+}
+
+.magicx-aia-footer-hint-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Re-enabled over the footer's `pointer-events: none`: both groups are visible
+   chips sitting on the scroll band, so a click on one must land on the chip
+   rather than falling through to the option row behind it. */
+.magicx-aia-footer-hint-group,
+.magicx-aia-footer-brand-link {
+  pointer-events: auto;
+}
+
+.magicx-aia-footer-brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: opacity 150ms ease-out;
+}
+
+/* The two content groups carry a solid surface fill so the keyboard hint and
+   the AI-Autocomplete badge stay fully legible over whatever option row is
+   scrolling behind the footer. The inline padding keeps the fill from hugging
+   the glyphs. --aia-footer-chip-bg resolves to `transparent` on the glass
+   surface, where there's no solid color to fill with. */
+.magicx-aia-footer-hint-group,
+.magicx-aia-footer-brand-link {
+  /* Mixed here rather than declared on the container: a custom property
+     substitutes var() on the element its declaration applies to, so a mix
+     computed upstream would freeze the *theme's* surface and miss a
+     dropdown-level --aia-surface retint. Computed on the footer, it picks up
+     whichever ancestor set the surface. --aia-footer-chip-bg stays the
+     override hook — consumers set it, and the glass surface zeroes it. */
+  background: var(
+    --aia-footer-chip-bg,
+    color-mix(in srgb, var(--aia-surface, #ffffff) 65%, transparent)
+  );
+  padding-inline: 4px;
+  border-radius: 6px;
+}
+
+/* The brand sits at the right edge where option rows scroll under the fade, so
+   "AI" was getting clipped / washed out. Give the whole brand its own opaque,
+   fully-rounded surface pill so it always reads clearly over the fade. Declared
+   after the shared hint/brand chip rule so it wins. */
+.magicx-aia-footer-brand-link {
+  background: var(--aia-footer-brand-pill-bg, var(--aia-surface, #ffffff));
+  border-radius: 999px;
+  padding: 2px 4px;
+  gap: 4px;
+}
+
+.magicx-aia-footer-brand-link:hover {
+  opacity: 0.7;
+}
+
+.magicx-aia-footer-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 22px;
+  padding: 2px 6px;
+  border: 0.5px solid var(--aia-footer-hint-color, #505050);
+  border-radius: 5px;
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 18px;
+  color: var(--aia-footer-hint-color, #505050);
+}
+
+.magicx-aia-footer-hint {
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 18px;
+  color: var(--aia-footer-hint-color, #505050);
+}
+
+.magicx-aia-footer-brand {
+  font-family: inherit;
+  font-size: 10px;
+  line-height: 18px;
+  color: var(--aia-footer-brand-color, #b0b0b0);
+}
+
+.magicx-aia-footer-badge {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  height: var(--aia-footer-row-height, 23px);
+  padding: 2.5px 5.5px;
+  border: 0.5px solid var(--aia-footer-badge-border, rgba(189, 189, 189, 0.51));
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 10px;
+  line-height: 18px;
+  color: var(--aia-footer-brand-color, #b0b0b0);
+}
+
+/* Mobile footer variant (Figma "Mobile"): on phone-width viewports drop the
+   keyboard hint ("tab to select" is meaningless on touch), leaving only the
+   AI-Autocomplete brand pinned to the right. */
+@media (max-width: 768px) {
+  .magicx-aia-footer-hint-group {
+    display: none;
+  }
+  .magicx-aia-footer-row {
+    justify-content: flex-end;
+  }
+}
+
+/* ===== Fallback loading space =====
+   Holds the box's height while a request is in flight; nothing is drawn. */
+
+.magicx-aia-dropdown-skeleton-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 7px 8px;
+  visibility: hidden;
+}
+
+.magicx-aia-dropdown-skeleton-bar {
+  display: block;
+  height: 14px;
+}
+
+/* A picker with its own Done button (multi-select, time wheel) ends on that
+   button: the footer is not shown under it. */
+.magicx-aia-dropdown:has([data-aia-multi-done]) [data-aia-footer],
+.magicx-aia-dropdown:has([data-aia-time-wheel]) [data-aia-footer] {
+  display: none;
+}
+
+/* The multi-select Done button: the time wheel's Done, full width. */
+.magicx-aia-multi-done {
+  display: block;
+  /* As wide as the widest option (set by fitMultiSelectDone), never
+     narrower than the minimum nor wider than the panel. */
+  width: var(--aia-multi-done-width, var(--aia-multi-done-fit, 100%));
+  min-width: min(var(--aia-multi-done-min-width, 120px), 100%);
+  max-width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 12px;
+  background: var(--aia-multi-done-bg, var(--aia-done-bg, #e4e8f0));
+  color: var(--aia-multi-done-color, var(--aia-done-color, #2a3150));
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  cursor: pointer;
+  transition: background-color 150ms ease-out;
+}
+
+.magicx-aia-multi-done:hover {
+  background: var(--aia-multi-done-bg-hover, var(--aia-done-bg-hover, #d8dde8));
+}
+
+/* The open panel's leaving ghost (panelMorph.ts) is a frozen copy of the
+   last step: the rows' own entrance must not replay in it while it fades. */
+.magicx-aia-dropdown .magicx-aia-panel-ghost,
+.magicx-aia-dropdown .magicx-aia-panel-ghost * {
+  /* biome-ignore lint/complexity/noImportantStyles: the copy must not replay the rows' own motion */
+  animation: none !important;
+  /* biome-ignore lint/complexity/noImportantStyles: the copy must not replay the rows' own motion */
+  transition: none !important;
+  /* biome-ignore lint/complexity/noImportantStyles: a row's own pointer-events: auto must not make the leaving copy catch taps */
+  pointer-events: none !important;
+}
+
+/* Classic options box (optionsStyle: "classic"): the panel as it was
+   before the floating box: it unfolds out of the input with a stroke, at
+   full size. Generated from the values the floating-box changes replaced;
+   keep in step across the vanilla, React and Angular copies. */
+:where([data-aia-options-style="classic"]) .magicx-aia-dropdown {
+  filter: none;
+  /* Closed, the panel is only squashed (scaleY), which leaves it in hit
+     testing and the tab order. Hidden once the 400ms fade has run, as the
+     floating box is; the open rule shows it again at once. */
+  visibility: hidden;
+  transition:
+    opacity 400ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0s 400ms,
+    visibility 0s linear 400ms;
+  border: 1px solid var(--aia-dropdown-border, rgba(231, 231, 231, 0.5));
+  transform-origin: 50% 0;
+  transform: scaleY(var(--aia-dropdown-reveal-scale, 0.02));
+}
+:where([data-aia-options-style="classic"]) .magicx-aia-dropdown-visible {
+  filter: none;
+  visibility: visible;
+  transition:
+    opacity 100ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 320ms cubic-bezier(0.22, 1.28, 0.36, 1),
+    visibility 0s;
+  transform: scaleY(1);
+}
+:where([data-aia-options-style="classic"]) .magicx-aia-skip {
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: var(--aia-skip-font-size, 13.5px);
+  line-height: 18px;
+}
+/* Reduced motion still wins over the classic transitions above. */
+@media (prefers-reduced-motion: reduce) {
+  :where([data-aia-options-style="classic"]) .magicx-aia-dropdown,
+  :where([data-aia-options-style="classic"]) .magicx-aia-dropdown-visible {
+    transition-duration: 0s;
+    transition-delay: 0s;
+  }
+}
+
+/* The multi-select Done row stays mounted while a request loads, so it leaves
+   and returns with the options on the same 160ms instead of standing at full
+   strength over rows that are gone (vanilla's styles.css does the same). */
+.magicx-aia-dropdown[data-aia-loading] [data-aia-multi-actions] {
+  pointer-events: none;
+  animation: aiaMultiActionsLoadingOut 160ms ease-in forwards;
+}
+
+.magicx-aia-dropdown:not([data-aia-loading]) [data-aia-multi-actions] {
+  animation: aiaMultiActionsFadeIn 160ms ease-out;
+}
+
+/* Ends and starts a hair above zero: iOS cancels a tap on an element at 0. */
+@keyframes aiaMultiActionsLoadingOut {
+  to {
+    opacity: 0.01;
+  }
+}
+
+@keyframes aiaMultiActionsFadeIn {
+  from {
+    opacity: 0.01;
+  }
+  to {
+    opacity: 1;
+  }
+}

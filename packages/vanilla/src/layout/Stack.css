@@ -1,0 +1,15 @@
+.aia-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aia-stack-space, 0.5rem);
+}
+.aia-stack[data-align="start"] {
+  align-items: start;
+}
+.aia-stack[data-align="center"] {
+  align-items: center;
+}
+.aia-stack[data-align="end"] {
+  align-items: end;
+}
+/* data-align="stretch" is the flex default — no rule needed. */

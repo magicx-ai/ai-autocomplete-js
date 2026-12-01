@@ -1,0 +1,892 @@
+# @magicx-eng/ai-autocomplete-angular reference
+
+Longer guides that do not fit in the [README](https://unpkg.com/@magicx-eng/ai-autocomplete-angular/README.md) on the npm page. This file ships in the package, at `node_modules/@magicx-eng/ai-autocomplete-angular/REFERENCE.md`.
+
+- [Starting state](#starting-state)
+- [Product strip](#product-strip)
+- [While your page loads](#while-your-page-loads)
+- [The filters a submit carries](#the-filters-a-submit-carries)
+- [Datepicker](#datepicker)
+- [Time picker](#time-picker)
+- [Multiple selections](#multiple-selections)
+- [Location search](#location-search)
+- [On phones: the keyboard after a pick](#on-phones-the-keyboard-after-a-pick)
+- [CSS variables](#css-variables)
+- [Server-side rendering](#server-side-rendering)
+- [Visitor id kept by the SDK](#visitor-id-kept-by-the-sdk)
+- [Search id](#search-id)
+
+## Starting state
+
+By default the SDK asks for your product's starting state when it mounts and whenever the input is empty again, and shows it while the input has focus: the opening question with its options, the lead-in text and rotating hint inside the box, and any items. Set `startingState` to `false` when shoppers should type first, for example when most of them start with a brand name and the opening question would lead them through several steps.
+
+```html
+<ai-autocomplete [startingState]="false" (submitted)="onSubmit($event)"></ai-autocomplete>
+```
+
+`new AIAutocompleteController({ startingState: false })` takes it too.
+
+With it off, while nothing is typed and nothing is picked (spaces alone count as nothing):
+
+- No request is made: not on mount, not when the text is deleted or the last chip removed, not after `reset()`. That covers both the cacheable starting-state URL (`productId`) and the empty suggestion request, so no impression of a starting state is sent either.
+- The dropdown stays closed whatever the focus, `closeDropdownOnBlur` and `dropdownTrigger`: no options, no loading skeleton, no product strip, no "See all results" row.
+- The SDK writes nothing in the box: no lead-in text, no typed placeholder, no rotating hint. An answer to typed text does not bring a lead-in back, so `prependPlaceholder` has nothing to act on.
+- State reads as nothing to show: `isDropdownOpen` is `false`, `suggestions`, the options, `products` and `placeholderText` are empty, and `isLoading` is `false`.
+
+From the first typed character everything works as it does by default: the request goes out after the usual debounce (two or more new characters after 100ms, a single character after 300ms), and the dropdown opens with its answer. No starting question is on screen, so typed text never filters one: "Ki" is sent like any other text instead of narrowing a "Kids" option. When the box is cleared, the dropdown closes and the last answer is dropped in the same update; a request still on its way is ignored.
+
+With `awaitAnswerOnSubmit` (or `awaitSubmitResult()`), a submit of typed text waits for its answer as usual. A submit of the empty input has no answer to wait for: it goes out at once, with no `custom_fields`.
+
+The input can change after mount, and so can `controller.update({ startingState })`: turned off over an empty input, the starting state on screen is cleared at once; turned on, it is requested as on mount.
+
+How it differs from the options it is confused with:
+
+- `autoFocus` only decides whether the input takes focus on mount. With `[autoFocus]="false"` the starting state is still requested, and it opens as soon as the shopper taps the input.
+- `dropdownTrigger: "manual"` and `"hidden"` close the dropdown for typed text too, and the starting state is still requested. `startingState: false` hides only the starting state.
+- `prependPlaceholder: false` keeps the starting state and only stops its lead-in from being written before a pick.
+
+## Product strip
+
+The dropdown renders a horizontal row of product cards below the options grid
+whenever it has products to show. By default those are the items the
+`/suggest` response itself reports as matching the query. No configuration,
+no extra request: the cards land in the same state emission as the
+suggestions, so what the strip shows and what the pills offer always describe
+the same narrowing.
+
+```html
+<ai-autocomplete
+  [apiConfig]="apiConfig"
+  (productSelect)="openProduct($event)"
+  (submitted)="onSubmit($event)"
+></ai-autocomplete>
+```
+
+Each server item becomes a `Product` with `id` (the item's stable id), `title`,
+`price` (the item's lowest price, verbatim as the catalog spells it; the
+currency is yours to add), `compareAtPrice` (the price before a markdown, on a
+discounted item only, struck through beside the price), `vendor`, `imageUrl`, and a `url`: the item's own
+`item_url` when the uploaded catalog named one (absolute or root-relative;
+anything else is ignored), else a **relative** `/products/{handle}` (the right
+link for a Shopify widget running on the storefront itself), opened on the
+variant the query chose (`?variant=…`, e.g. the blue one for "blue shoes") when
+there is one, whose price and image the card then shows. `available` is carried
+over when the server reports it. An item with
+neither gets no `url`: its card is still activatable and still emits
+`(productSelect)`, it just has nothing for cmd-click to open. `productFromMatchedItem` / `productsFromCustomFields` are
+exported for a hand-rolled strip that wants the same mapping.
+
+Bind `[showProducts]="false"` to render no strip at all. The catalog report
+(below) stays readable either way.
+
+`[productsLayout]="'list'"` stacks the same cards as full-width rows (thumbnail
+on the left, title, vendor and price on the right) for results that read as
+a list (courses, listings, documents) rather than products on a shelf. The
+column scrolls vertically inside `--aia-product-list-max-height` (320px by
+default); `--aia-product-list-media-size` (44px) sizes the thumbnail and
+`--aia-product-list-gap` (2px) the space between rows. `"row"`, the default,
+is the horizontal strip. Changing the binding re-lays the strip out at once, and
+`<ai-autocomplete-dropdown>` takes the same input in Tier 2.
+
+**Vendor line.** A product with a `vendor` shows it as a line above the
+title. Bind `[showProductVendor]="false"` to leave that line off every card,
+for a catalog whose titles already start with the brand. The card's other
+lines are unchanged, and so is a product without a `vendor`. Changing the
+binding applies to the cards on screen at once, and
+`<ai-autocomplete-dropdown>` takes the same input in Tier 2.
+
+**Product image fallback.** A product's image takes priority when its
+`imageUrl` loads successfully. A missing or blank URL, or an image load error,
+uses `productImageFallback`: `"image"` (the default) shows the existing
+placeholder pictogram; `"initial"` shows the first character of the trimmed,
+uppercased title. This is a Unicode grapheme (so a combined character or emoji
+stays together), with a Unicode code point fallback in older browsers. An
+empty or whitespace-only title shows `?`. The fallback works in both row and
+list layouts. Initial tiles are decorative (`aria-hidden="true"`); the card's
+visible title supplies its text.
+
+**Sold out.** A product with `available: false` shows a "Sold out" badge over
+the top-left of its image (in the list layout, a smaller banner across the
+bottom of the thumbnail) and its image is desaturated; the card stays
+selectable and keeps its link. Absent or `true` shows no
+badge, so leave `available` out when you don't know. The badge is part of the
+card's text, so screen readers announce it. Theme it with
+`--aia-product-badge-bg`, `--aia-product-badge-color`,
+`--aia-product-badge-font-size` and `--aia-product-badge-inset`, and the list
+banner with `--aia-product-badge-list-bg`, `--aia-product-badge-list-color` and
+`--aia-product-badge-list-font-size`.
+
+Bind `productImageFallback` on `<ai-autocomplete>` in Tier 1 or directly
+on `<ai-autocomplete-dropdown>` in Tier 2:
+
+```html
+<!-- Tier 1 -->
+<ai-autocomplete
+  [apiConfig]="apiConfig"
+  [productImageFallback]="'initial'"
+  (submitted)="onSubmit($event)"
+></ai-autocomplete>
+
+<!-- Tier 2 -->
+<ai-autocomplete-dropdown
+  [controller]="ac"
+  [productImageFallback]="'initial'"
+  mode="auto"
+></ai-autocomplete-dropdown>
+```
+
+Style the initial tile itself with `[data-aia-product-initial]`. For
+example, wrap the widget in an element with `id="catalog-search"` and add this
+rule to your stylesheet (the global stylesheet in Angular). The existing
+`--aia-product-media-bg` variable sets the background; `color`, `font-size`
+and `border-radius` style the initial without additional SDK options.
+
+```css
+#catalog-search [data-aia-product-initial] {
+  --aia-product-media-bg: #eef2ff;
+  color: #4338ca;
+  font-size: 22px;
+  border-radius: 12px;
+}
+```
+
+### The catalog report (`customFields$`)
+
+Every response that read the catalog also says what it did with the query. The
+controller exposes it as `customFields$` (and on `state$`), and it rides on
+`AutocompleteResult` as `custom_fields`, so `(resultChange)` / `onResult`
+carry it too:
+
+```html
+<ai-autocomplete (resultChange)="report = $event.custom_fields ?? null"></ai-autocomplete>
+
+<p *ngIf="report">{{ report.items.total }} results</p>
+<!-- e.g. { parameter: "Color", value: "Chartreuse", op: "eq" }: the shopper asked
+     for a colour no item carries, so the results ignore it. Say so. -->
+<p *ngIf="report?.dropped_filters?.length">
+  No match for
+  <ng-container *ngFor="let filter of report.dropped_filters; let last = last">
+    {{ filter.value }}<ng-container *ngIf="!last">, </ng-container>
+  </ng-container>
+</p>
+```
+
+- `applied_filters` / `dropped_filters`: the constraints the server read out
+  of the query as `{ parameter, value, op }` (`op` is one of `eq`, `ne`, `lt`,
+  `lte`, `gt`, `gte`), split into the ones the catalog answered and the ones it
+  could not (a parameter it does not have, a bound that is not a number, a
+  value no item carries). The items answer the applied set, so the dropped
+  list is what tells "87 black t-shirts" from "no black item, so here are
+  t-shirts". Both are always arrays.
+- `items.total`: how many items the applied filters left standing. It also
+  moves with the query's own words, so it drops as a typed word starts
+  matching a title. `items.matched` is the list the strip renders, capped by
+  the server; it is empty (with a non-zero `total`) when nothing narrowed the
+  catalog, where listing arbitrary items as matches would mislead.
+- `null` (no `custom_fields` key on the result) means the response carried no
+  report: no catalog was read for it (a product with no catalog, the starting
+  state, a response with no option-bearing parameter to offer). That is "no
+  news", not an empty catalog. The strip clears on such a response rather than
+  keeping an older query's items.
+
+### Change product cards before display
+
+- `mapProducts(products, items)` synchronously returns the cards to show.
+- The SDK calls it once per response with its default cards and their matched items in the same order.
+- The returned array becomes the product state and the displayed strip.
+- A thrown error or a non-array result keeps the default cards. A thrown error warns once per instance.
+- `refreshProducts()` maps the current items again without a request. Call it when your own data arrives.
+- Both APIs leave a custom `products` integration unchanged.
+
+- Pass `mapProducts` to `new AIAutocompleteController({ mapProducts })` and call `controller.refreshProducts()`.
+- Bind `[mapProducts]="mapProducts"` on `<ai-autocomplete>` and call `refreshProducts()` on the component.
+- Changing the callback through `controller.update({ mapProducts })` or the input maps the current items again.
+- Define the callback as a stable component field.
+
+```ts
+mapProducts = (products: Product[], items: MatchedItem[]): Product[] =>
+  products.map((product, index) => ({
+    ...product,
+    price: this.shopperPrices[items[index].source_id] ?? "",
+  }));
+```
+
+### Your own product search (`products`)
+
+To source the cards from your own search instead (a platform with its own
+endpoint and response shape), bind `[products]`. The SDK owns the UI; you own
+only the fetching and the mapping. The server's items are then not rendered
+(they stay readable on `customFields$`).
+
+```ts
+import { Component } from "@angular/core";
+import type { Product, ProductsConfig } from "@magicx-eng/ai-autocomplete-angular";
+
+@Component({
+  template: `<ai-autocomplete
+    [apiConfig]="apiConfig"
+    [products]="products"
+    (productSelect)="openProduct($event)"
+    (submitted)="onSubmit($event)"
+  ></ai-autocomplete>`,
+})
+export class SearchComponent {
+  // A component field, not an inline object literal: a new reference on each
+  // change-detection pass reads as a swapped integration and clears the
+  // current cards (the same rule `apiConfig` and `optionOverrides` follow).
+  products: ProductsConfig = {
+    // You own the request entirely: auth headers, GraphQL body, locale
+    // prefixes. Honour the signal: the SDK aborts it as soon as a newer query
+    // supersedes this one.
+    fetch: (query, signal) =>
+      fetch(`/api/products?q=${encodeURIComponent(query)}`, { signal }).then((r) => r.json()),
+
+    // Pure mapping, kept out of `fetch` so you can unit-test it without a
+    // network.
+    transform: (raw): Product[] =>
+      (raw as ApiResponse).items.map((item) => ({
+        id: item.id,
+        title: item.title,
+        url: item.url,
+        imageUrl: item.image?.src ?? null,   // null uses the configured productImageFallback
+        price: formatMoney(item.price),      // you know the currency
+        vendor: item.brand,
+      })),
+
+    limit: 8,   // applied by the SDK, after transform
+  };
+
+  // Selection emits an event. The SDK never navigates.
+  openProduct(product: Product): void {
+    if (product.url) this.router.navigateByUrl(product.url);
+  }
+}
+```
+
+`Product` is exactly seven fields; only `id` and `title` are required:
+
+```ts
+type Product = {
+  id: string;
+  title: string;
+  url?: string;               // absent = a card with no link (still activatable)
+  imageUrl?: string | null;
+  price?: string;
+  compareAtPrice?: string;    // the price before a markdown; struck through beside price
+  vendor?: string;
+  available?: boolean;        // false shows a "Sold out" badge
+};
+```
+
+**What the SDK guarantees**
+
+- **One fetch cadence.** The product search rides the same debounce, the same
+  `AbortController` and the same version guard as `/suggest`, so there is no
+  second timer to drift out of step.
+- **Empty queries never reach you.** On mount and after `reset()` the strip
+  clears.
+- **Out-of-order responses are dropped.** A slow response for an older query is
+  never rendered over a newer one.
+- **Failure is silent.** A rejected `fetch` or a throwing `transform` clears the
+  strip, logs once, and leaves the suggestions half untouched: no `error`
+  state, no `errored` output, no effect on `isLoading$`.
+- **The two halves are independent.** The panel opens if *either* has content,
+  so products keep it open when option filtering empties the option list.
+  `dropdownTrigger` (`manual` / `hidden`) still gates the panel as before.
+
+**Add to cart.** Bind `[onProductAddToCart]` and every card that isn't sold
+out (`available: false`) shows a round cart button over the bottom-right corner
+of its image (in the list layout, at the right end of the row). Leave it
+unbound (or bind `undefined`) and no card has one; binding or unbinding it later
+adds or removes the buttons. The SDK never touches a cart: pressing the button
+calls your function with the card's `Product`, and does not emit
+`(productSelect)`, navigate or close the panel.
+
+```ts
+// A field, not a method reference, so `this` stays bound.
+addToCart = (product: Product) => this.cart.add(product.id); // may return a promise
+```
+
+```html
+<ai-autocomplete [apiConfig]="apiConfig" [onProductAddToCart]="addToCart"></ai-autocomplete>
+```
+
+Return a promise (or any thenable — convert an `Observable` with
+`firstValueFrom`) to have the button show progress. While it is pending the
+button carries `data-aia-cart-state="adding"` (and `aria-busy="true"`), spins
+and ignores further presses; once it resolves the cart turns into a check
+(`data-aia-cart-state="added"`) and stays one until the card's product changes
+(a price-only change keeps it). Pressing it again adds another unit, back
+through "adding" to "added". A rejection puts the button back at rest — show your own error. A function that returns nothing goes
+straight to "added". The button is labelled "Add to cart: {title}" in the
+widget language, reachable by Tab and pressed with Enter or Space. Theme it
+with `--aia-product-cart-size` (28px), `--aia-product-cart-bg` and
+`--aia-product-cart-color`; its focus ring uses `--aia-product-focus-ring`.
+The button is a `[data-aia-product-cart]` element, and a card that has one
+carries `data-aia-product-has-cart`.
+
+**Selection and links.** Cards are real `<a href>` elements, so cmd/ctrl-click,
+middle-click and "copy link address" behave natively. A plain left click is
+intercepted (`preventDefault`) and emits `(productSelect)` instead.
+
+`product.url` is used verbatim: the SDK trusts your `transform` output and
+does not sanitise it, so validate the URL there if the platform response isn't
+fully under your control. (Angular additionally runs its own `href`
+sanitiser, so unrecognised schemes like `myapp://…` are rewritten to
+`unsafe:…` in that package only.)
+
+**Accessibility.** The strip is a `role="group"` labelled "Items" (in English; other languages keep their own words); each card
+is a `role="option"` in the tab order, activated with Enter or Space, with a
+visible focus ring. Tabbing into the strip does not close the panel. The row
+scrolls horizontally by trackpad, wheel, touch and keyboard; the page never
+scrolls sideways and the scrollbar chrome is hidden in all engines.
+
+Swapping `[products]` for a different config clears the current cards; the
+strip repopulates on the *next* `/suggest` request rather than immediately,
+since the product search rides that one scheduler. Binding it back to
+`undefined` hands the strip back to the server's items at once, and toggling
+`[showProducts]` empties or restores it at once.
+
+Tier 2 gets the same thing: pass `showProducts` / `products` /
+`onProductSelect` to the `AIAutocompleteController` and
+`<ai-autocomplete-dropdown>` renders the strip. Tier 3 consumers subscribe to
+`products$` (and `customFields$`) and call `controller.selectProduct(product)`
+from their own cards.
+
+## While your page loads
+
+A submit and a tap on a product card usually hand the shopper off to a page of your own, which can take a few seconds to load, on a phone especially. Until it does, the control that was pressed shows that the tap took, and a repeat of the same tap is ignored. This is on by default (`[submitProgress]`).
+
+**What shows**
+
+- **A submit**, by Enter (or the keyboard's Go) or the arrow button: the arrow button shows a spinner in place of the arrow. It keeps its size, stays enabled and carries `aria-busy="true"`. The controller reports it as `isSubmitting$` (and `getState().isSubmitting`).
+- **A product card**: the tapped card shows a spinner over its picture and carries `aria-busy="true"`. With nothing bound to `(productSelect)` a card tap marks nothing. `dropdown$` carries its `id` as `busyProductId`.
+
+**What is ignored meanwhile**
+
+Only a repeat of the same thing, so one tap is one `(submitted)` or `(productSelect)` event:
+
+- while a submit is in progress, another submit by any route (Enter (or the keyboard's Go) or the arrow button);
+- while a product selection is in progress, another tap (or Enter / Space) on that same card.
+
+Nothing else is held back. A tap on a different product card goes through at once and that card becomes the busy one. A cmd/ctrl-click or middle-click on a card still opens the link in a new tab and marks nothing. The add-to-cart button keeps its own spinner, and picking an option is unaffected.
+
+**Every way it ends**, whichever comes first:
+
+- **a promise settles**, where there is one to give. An output cannot return a promise, so `(submitted)` and `(productSelect)` have none. For a submit, call `controller.holdSubmit(promise)` from inside your `(submitted)` handler: the wait then ends when that promise settles, whether the submit came from Enter or the arrow. A product selection has no promise exit: use `controller.endSubmitProgress()` below;
+- **the input changes**: typed text, a chip added or removed, `reset()`. A product selection also ends when the products change. With `[resetOnSubmit]` on (the default) the field clears right after `(submitted)`, so a submit is never marked and no spinner is drawn;
+- **the shopper interacts with something else**: a press (`pointerdown`) or a key anywhere on the page outside the busy control. Once they are doing something else the page did not leave, so the spinner is stale: a quick view your handler opened clears the card's spinner at the first tap inside it, and inline results clear the submit's at the first tap or key elsewhere. Keys in the widget's own input do not count (typing there already ends it by the rule above);
+- **you end it**: `endSubmitProgress()`, on the `<ai-autocomplete>` component (beside `focus()`, `blur()` and `reset()`) and on the controller, for when the work your handler started is done;
+- **the page is shown again from the back/forward cache**, so a shopper who presses Back never finds a spinner still turning;
+- **8 seconds pass**, for a handler that neither navigates nor does any of the above.
+
+The spinner turns slower under `prefers-reduced-motion`.
+
+Three things to know about those rules:
+
+- Touch counts as interacting. A finger put down to scroll the page is a `pointerdown` like any other, so scrolling ends the wait.
+- The repeat guard needs to see where a press landed. Inside a closed shadow root it cannot (an open one is fine), so there a repeat press ends the wait and goes through as a new one.
+- A repeat Enter on an unchanged query is ignored while a submit is in progress, like a repeat press on the arrow.
+
+**Custom submit buttons**
+
+A `[submitButton]` template you pass in sits in a slot the SDK marks the same way as the built-in arrow: the slot (`[data-aia-submit-slot]`, around your template) carries `data-aia-submit-state="busy"` and `aria-busy="true"` while a submit is in progress, and a press is ignored meanwhile. The SDK draws nothing on it; style the state yourself, for example `[data-aia-submit-slot][data-aia-submit-state="busy"] button { opacity: 0.6; }`. A button you render yourself on the controller is yours entirely: `isSubmitting$` is the way to show the state.
+
+So the exits Angular has are: the input changing, the shopper interacting elsewhere, Back, the 8 seconds, `controller.endSubmitProgress()`, and for a submit `controller.holdSubmit(promise)`. The interaction rule covers the common stay-on-page cases without any code: a quick view or inline results clear the spinner at the shopper's first tap or key in them.
+
+If you render your own submit button on the controller: skip the submit while `isSubmitting$` is true, call `controller.holdSubmit(promise?)` right after you hand the submit on, and put `data-aia-submit` on the button so a press on it counts as the repeat rather than as the shopper moving on.
+
+| | |
+|---|---|
+| `controller.isSubmitting$` / `getState().isSubmitting` | A submit is in progress. |
+| `dropdown$` → `busyProductId` | The `id` of the product whose selection is in progress, else `null`. |
+| `controller.holdSubmit(promise?)` | Mark a submit as in progress; a promise ends it when it settles. The arrow and Enter are marked for you. |
+| `endSubmitProgress()` | End whatever is in progress, a submit or a product selection, now. On the component (`@ViewChild(AIAutocompleteComponent) ac` → `ac.endSubmitProgress()`) and on the controller. |
+
+### Turning it off
+
+`[submitProgress]="false"` turns all of it off for that component, together: nothing is marked busy, no `aria-busy` is set, and every press emits again. The controller takes the same option (`submitProgress: false`, or `controller.update({ submitProgress })`); with it off `isSubmitting$` stays false, `busyProductId` stays null and `holdSubmit()` does nothing. It can change at any time; turning it off ends whatever was in progress.
+
+If your page shows its results inline, leave it on: the spinner clears at the shopper's first tap or key outside the submit button. To end it exactly when the results are drawn, call `controller.endSubmitProgress()` then, or `controller.holdSubmit(promise)` from your `(submitted)` handler with a promise that settles then.
+
+### Styling the spinner
+
+Each control carries a state attribute while it is busy, plus `aria-busy="true"`. The attributes are the stable styling hooks, the same in the vanilla, React and Angular packages; class names are not. The spinner is a pseudo-element:
+
+| Place | Busy selector | Spinner |
+|---|---|---|
+| The arrow button | `[data-aia-submit][data-aia-submit-state="busy"]` | its `::after`; the arrow is its `svg`, hidden meanwhile |
+| The tapped product card | `[data-aia-product][data-aia-product-state="busy"]` | `[data-aia-product-media]::before` inside it |
+
+These variables restyle it; today's look is each one's fallback. Set them on the widget's container or any ancestor.
+
+| Variable | Default | What it sets |
+|---|---|---|
+| `--aia-spinner-size` | `16px` | The spinner's diameter, in every place. |
+| `--aia-spinner-width` | `2px` | Its stroke width, in every place. |
+| `--aia-submit-spinner-color` | `currentColor` (the arrow's colour) | The spinner on the arrow button. |
+| `--aia-product-spinner-color` | `--aia-product-cart-color`, then `#1f2328` | The arc on a product card. |
+| `--aia-product-spinner-bg` | `--aia-product-cart-bg`, then `rgba(255, 255, 255, 0.94)` | The disc behind that arc. |
+
+To hide the spinner and keep the behaviour (repeats still ignored, `aria-busy` still set), use CSS alone. The SDK's own rules add no specificity for the busy state, so these win whatever order the stylesheets load in:
+
+```css
+[data-aia-submit][data-aia-submit-state="busy"]::after,
+[data-aia-product][data-aia-product-state="busy"] [data-aia-product-media]::before {
+  display: none;
+}
+/* Keep the arrow on show in place of its spinner. */
+[data-aia-submit][data-aia-submit-state="busy"] svg {
+  display: block;
+}
+```
+
+The same selectors take any other rule, for a look of your own: a dimmed card (`[data-aia-product][data-aia-product-state="busy"] { opacity: 0.6; }`), a different animation, a label change.
+
+## The filters a submit carries
+
+`custom_fields` on a result is the catalog report of the last response the SDK applied. On a submit that response is often not an answer to the query being submitted:
+
+- the dropdown was showing completions of the word being typed. Their block reads no filters from the query (`applied_filters: []`), and Enter then turns the typed word into a completed param the block knows nothing about;
+- the request for the latest text has not come back yet, so the block answers an earlier text.
+
+A shopper who types `jackets men` and presses Enter at once is in the first case; one who types a space and waits is in neither, which is why this is easy to miss in testing. A results page built from such a block loses the filters the query expressed.
+
+**By default** the submit is handed over at once, as before, and such a block is marked: the result carries `custom_fields_stale: true` beside it. Read `applied_filters` and `items` only when the mark is absent, and treat a marked block as "no filters known".
+
+**With `[awaitAnswerOnSubmit]="true"`** a submit (Enter, the arrow button) whose stored block does not answer the submitted query first gets the full answer for it, then calls `(submitted)` with that answer's `custom_fields`, `identified_params` and `is_ready`:
+
+```html
+<ai-autocomplete
+  [apiConfig]="apiConfig"
+  [awaitAnswerOnSubmit]="true"
+  [submitAnswerTimeoutMs]="2500"
+  (submitted)="openResults($event.query, $event.custom_fields?.applied_filters ?? [])"
+></ai-autocomplete>
+```
+
+`new AIAutocompleteController({ ... })` takes the same two options (`awaitAnswerOnSubmit`, `submitAnswerTimeoutMs`); they cover Enter.
+
+- A request already on the wire for the same query is waited for; otherwise one goes out at once, past the typing debounce. It asks for the whole answer, not for completions.
+- That request is an ordinary `/suggest` call, billed like any other. It is sent only with the option on or through `controller.awaitSubmitResult()`, and only when the stored answer is not the submitted query's; with the option off a submit sends nothing.
+- While it waits the submit is in progress: `isSubmitting$` emits `true`, the submit controls show their spinner, and a second submit is ignored. See "While your page loads" above.
+- Typing, picking an option or a product, or a press elsewhere on the page cancels the wait, and `(submitted)` is not called.
+- Escape in the widget's own input does not cancel the wait: the submit still goes out when its answer arrives. Change the text to call it off.
+- The wait lasts at most `[submitAnswerTimeoutMs]` (2500 ms by default). When no answer came in time, or the request failed (network error, 4xx, 5xx), `(submitted)` is called once with **no `custom_fields` key**, never with the earlier block. Treat a missing block as "no filters known" and fall back to a text search on `query`.
+- When the stored block already answers the query, nothing waits and `(submitted)` is called at once.
+
+With the option on, a submit never carries `custom_fields_stale`: the block answers the submitted query or is left out.
+
+**Your own submit button, on the controller.** `getState()` and `getResult()` read the same stored block, so after `prepareSubmit()` they have the same staleness. `controller.awaitSubmitResult()` prepares the submit and resolves to the result with the answer to it, whatever `awaitAnswerOnSubmit` is set to:
+
+```ts
+async submit(): Promise<void> {
+  if (this.controller.getState().isSubmitting) return;
+  const result = await this.controller.awaitSubmitResult(); // no custom_fields key when no answer came in time
+  if (!result) return; // the shopper changed the input, or a submit is in progress
+  this.controller.recordSubmit(result);
+  this.controller.holdSubmit(this.openResults(result));
+}
+```
+
+`null` from `controller.awaitSubmitResult()` is not an error. It means there is nothing to submit now: the shopper changed the input, picked a product or pressed elsewhere while it waited, or a submit is already in progress (a repeat press, or Enter's own submit still waiting). Return quietly; do not report it or fall back to another submit.
+
+| | |
+|---|---|
+| `[awaitAnswerOnSubmit]` | `boolean`, default `false`. A submit waits for the answer to its own query before `(submitted)`. Also a controller option. |
+| `[submitAnswerTimeoutMs]` | `number`, default `2500`. The longest that wait lasts, also for `awaitSubmitResult()`. |
+| `controller.awaitSubmitResult()` | `Promise<AutocompleteResult \| null>`. The result to submit from your own button; `null` when there is nothing to submit. |
+| `result.custom_fields_stale` | `true` when `custom_fields` does not answer the result's query; absent otherwise. |
+
+## Datepicker
+
+When the next parameter is a date, the dropdown shows a calendar instead of a
+list of options. Which parameters are dates is the server's call: one whose
+`type` is `date` gets a calendar, and one without a date type keeps its option
+list, however date-like its name or options look.
+
+Nothing is required to switch it on: a date parameter renders this way
+automatically, and every other parameter is unaffected. Tier 1 and Tier 2
+render the calendar for you; in Tier 3 the same data reaches `dropdown$` so you
+can render your own (see [Tier 3](README.md#tier-3-headless)).
+
+**What the user can do**
+
+| Input | Result |
+|---|---|
+| Click a day | Commits that date |
+| <kbd>↓</kbd> | Moves into the calendar, starting on today |
+| <kbd>←</kbd> / <kbd>→</kbd> | Previous / next day, crossing week boundaries |
+| <kbd>↑</kbd> / <kbd>↓</kbd> | Previous / next week. Past either end of the month, focus returns to the input |
+| <kbd>Enter</kbd> | Commits the highlighted day |
+| Month arrows | Page the calendar. Paging never commits anything |
+| <kbd>→</kbd> at the end of the input | Skips the parameter, same as any other pill |
+
+**The committed value** is written the way a person would write it, always in
+English regardless of the visitor's locale, so the value you receive has one
+vocabulary everywhere:
+
+- a date inside the next week (today included) commits as its weekday name:
+  `Tuesday`. Like the sentence it sits in, that name is relative: read later,
+  it means the next such day;
+- one further out in the current year as `MONTH DAY`: `March 23`;
+- one in another year as `MONTH DAY YEAR`: `March 23 2027`.
+
+It arrives as an ordinary completed parameter: bold in the input,
+and present in `completed_params` on submit like any other answer.
+
+**Re-editing** a committed date re-opens the calendar on the month the committed
+text names, with that day marked, so changing an answer takes one click. For a
+weekday name that reading is relative, so once the day it named has gone by,
+re-editing marks the next such day rather than the one originally picked: the
+calendar shows what the sentence says today, which is also what gets submitted.
+
+**Reading the value back.** The date arrives as text, so if you need a `Date`
+object, `parseDate` is exported for it:
+
+```ts
+import { parseDate } from "@magicx-eng/ai-autocomplete-angular";
+
+// Reads all three committed shapes: a weekday name is the one date it can
+// mean in the next seven days, and a yearless month-day is the current year.
+const due = parseDate("March 23"); // Date, or null if the text isn't one of ours
+```
+
+`parseLooseDate` is exported too, for the looser shapes a person types into a
+query: it reads `september 5th`, `5th September`, `Sept 5` and `2026-09-05`,
+and answers `null` for anything ambiguous rather than guessing.
+
+**Dates the user writes themselves.** When someone types a date into their query
+("fly to vegas on september 5th"), the parameter it answers is recognised in
+place and the date becomes tappable. Tapping it opens the calendar on that
+month with the day already marked, so confirming or changing it takes one tap,
+and the picked date replaces their words with the canonical form.
+
+The written date is read where it can be: `september 5th`, `5th September`,
+`Sept 5`, `September 5, 2026` and `2026-09-05` all resolve, in any of those
+orders and with or without the year (a date with no year means its next
+occurrence). Two cases deliberately don't pre-select: a numeric date like
+`09/05`, which is September 5th in the US and May 9th elsewhere with nothing to
+say which, and phrases like `next friday`. Those still open the calendar, just
+on the current month with nothing marked, so the user picks rather than being
+shown a guess that might be wrong.
+
+**Date ranges.** A parameter whose `type` is `date_range` is answered by the
+same calendar in two clicks: the first sets the start, the second the end, and the pair
+commits as one answer. The days between them band as the user moves across the
+calendar, so the span being chosen is visible before it is committed. Paging the
+month between the two clicks is expected (that is how a span crosses months),
+and <kbd>Esc</kbd> drops the start and lets them begin again. Clicking the end
+before the start is fine; the two are ordered on the way in.
+
+It commits as one parameter, written as a span,
+`September 11 - October 13`, with the year on whichever end needs it, and both
+ends are also recorded on the completed parameter's `metadata` as `YYYY-MM-DD`,
+under the `DATE_RANGE_META_START` / `DATE_RANGE_META_END` keys this package
+exports (`aiaDateRangeStart` / `aiaDateRangeEnd`), so you never have to parse
+the prose. Re-editing one re-opens the calendar with both ends marked.
+
+**Typing** while the calendar is open does not filter it. The text is treated as
+a new query, so suggestions refresh as the user types, which helps when someone
+would rather describe what they want than pick a day.
+
+## Time picker
+
+When the next parameter is a time, the dropdown shows a time wheel instead of a
+list of options. As with dates, which parameters are times is the server's call:
+one whose `type` is `time` gets the wheel, and one without it keeps its option
+list, however time-like its options look.
+
+Nothing is required to switch it on. The options the server still sends for a
+time parameter are never shown, but they choose where the wheel opens: on the
+middle of the times suggested (`6 PM`, `7 PM`, `8 PM` opens on 7:00 PM), or on
+the next whole hour when there are none.
+
+**What the user can do**
+
+| Input | Result |
+|---|---|
+| Scroll or tap a wheel | Turns that wheel; the time on the top rows is the time. Commits nothing |
+| <kbd>↓</kbd> / <kbd>↑</kbd> in the input | Moves the time 5 minutes later / earlier |
+| <kbd>Enter</kbd> | Commits the time — once the wheel has been moved. Until then it is only a suggestion, and Enter submits as usual |
+| Done | Commits the time |
+| <kbd>Esc</kbd> | Puts a moved wheel back on its suggested time |
+| <kbd>→</kbd> at the end of the input | Skips the parameter, same as any other pill |
+
+**The committed value** is written the way a person would write it, always in
+English: `7:30 PM`, `12:05 AM`. It arrives as an ordinary completed parameter
+(bold in the input, in `completed_params` on submit) with the server's lead-in
+before it when there is one (`at 7:30 PM`). The exact time is also recorded on
+the parameter's `metadata` as 24-hour `HH:MM` under the `TIME_META_KEY` key
+(`aiaTime`), so you never have to parse the prose:
+
+```ts
+import { parseTime, TIME_META_KEY } from "@magicx-eng/ai-autocomplete-angular";
+
+const time = param.metadata?.[TIME_META_KEY]; // "19:30"
+const minutes = parseTime(param.text); // 1170 — minutes since midnight, or null
+```
+
+**Re-editing** a committed time re-opens the wheel on it.
+
+**Typing** while the wheel is open does not filter anything. As with the
+calendar, the text is treated as a new query.
+
+## Multiple selections
+
+- A suggestion with `type: { kind: "multi_select" }` shows checkbox options and a Done button.
+- The option list shows three rows and scrolls the rest, on every screen size, so Done is always in view right under it.
+- A click or tap on a row's checkbox (or just beside it) ticks the row and waits for Done. A click or tap anywhere else on the row (its text, or the space after it) answers right away with that option, together with anything already ticked. Space and Enter always tick. In code: `selectOption(option, { commit: true })`.
+- Select rows to toggle values. Typing filters the options and keeps the current picks.
+- Done joins the picks in selection order with the UI language's word for "and".
+- Each value has its own `completed_params` entry. The input shows one chip for the group.
+- Tap the group chip to change the answer: the checkbox list opens again with the chip's values ticked, and Done replaces the chip and sends one request. Done with every value unticked removes the chip. Leaving the list without Done keeps the answer as it was.
+- Done without picks skips the question. Typing a phrase with no matching options closes the question and keeps that phrase.
+- Space toggles the highlighted row when nothing is typed for the question. Enter commits the picks, or selects the highlighted row when no values are picked.
+- Headless integrations can call `toggleMultiSelectOption(option)` and `commitMultiSelect()`.
+- `multiSelectView.picked` contains the selected option texts. The view is null outside a multi_select question.
+
+## Location search
+
+A location parameter is answered one of two ways, depending on whether the
+server sends options for it. As with dates, which parameters are
+locations is the server's call: it marks them `type: { kind: "location" }`.
+
+- **With options** (a catalog with a `city` field, say), it is an ordinary
+  option list. Nothing changes.
+- **Without options**, the dropdown shows a search field instead. Typing in it
+  searches places through the MagicX server, which proxies a location provider,
+  and lists what it finds; any city, address or landmark can be picked.
+  What the user types in the main input is searched there too, cut to its
+  place-name end ("going to paris" searches "paris"; "to san fran" searches
+  "san fran"). Typing in the field itself takes over until it loses focus, and
+  an input that holds no place name never clears the field.
+
+Nothing is required to switch it on. The field searches
+`…/locations/autocomplete`, next to your `/suggest` endpoint
+(`/api/suggest` → `/api/locations/autocomplete`). If `apiConfig.endpoint`
+points at a proxy with its own path, set `apiConfig.locationEndpoint` too.
+The SDK calls that route directly; `/suggest` doesn't need to say anything
+about it. If the route answers 404 (a server without it), the field takes
+typed text for the rest of the session. Any other failure (401, 429, a
+timeout) only costs that one search: Enter commits the typed text, and the
+next phrase tries again.
+
+**Turning the search off.** Set `[locationSearch]="false"` (or `locationSearch: false` in the controller config) to keep the field but take typed text
+only — nothing the user types is sent for a lookup.
+
+**Your own places.** An `optionOverrides` entry for the parameter takes
+priority over the search: the parameter is answered from your list like any
+other option list (a store's branches, say), and the search never runs.
+
+**What the user can do**
+
+| Input | Result |
+|---|---|
+| The pill coming up while the user is typing | The caret stays in the input; a click (or <kbd>Shift</kbd>+<kbd>Tab</kbd>) moves it into the search field |
+| Tapping a place already chosen | Re-opens the field focused, its answer selected |
+| Typing in the field | Searches after a short pause (2 characters or more) |
+| <kbd>↓</kbd> / <kbd>↑</kbd> | Moves through the places found |
+| A space in the input right after words that exactly name the top place found (its whole name, or what its brackets hold: "sfo" for "San Francisco International Airport (SFO)") | Commits that place, as a tap would. Only once the search for those words has answered, and not while the field itself has focus |
+| <kbd>Enter</kbd> or a tap on a place | Commits it. With nothing found, Enter commits the typed text as written. So does Enter pressed before the search answers (within the 250ms pause): nothing is highlighted yet |
+| <kbd>Esc</kbd>, or <kbd>Backspace</kbd> in an empty field | Back to the input, the pill left open |
+| <kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd> | On to the next control / back to the input, as for any field |
+
+**The committed value** reads as the place and its region (`Seattle, WA`), with
+the server's lead-in before it when there is one (`in Seattle, WA`). A picked
+place also records the provider's place ID and the place's name on the parameter's `metadata` under
+`LOCATION_META_KEY` (`aiaPlace`); typed text records none:
+
+```ts
+import { LOCATION_META_KEY } from "@magicx-eng/ai-autocomplete-angular";
+
+const place = param.metadata?.[LOCATION_META_KEY]; // { id: "ChIJ…", name: "Seattle" } | undefined
+```
+
+**Re-editing** a committed place re-opens the field on it, selected, so typing
+replaces it.
+
+---
+
+## On phones: the keyboard after a pick
+
+On a touch device (one whose main pointer is a finger: `(hover: none) and (pointer: coarse)`) the keyboard covers part of the dropdown. So a tapped pick puts the keyboard away, and it stays away while the shopper answers:
+
+- The option becomes a chip and the next question shows in the same dropdown, which stays open.
+- If the field was focused, it is blurred, so the keyboard goes down. If it was not, it is left unfocused.
+- The same holds for the All row, a checkbox row and Done on a checkbox list, a calendar date, the time picker and the skip button. A pill tapped in the dropdown's pill bar does not focus the field either.
+- The keyboard comes back when the shopper taps the field (the caret goes to the end of the text) or taps a chip to re-edit it. A chip's "×", the submit button and "See all results" work without it. The next tap outside the dropdown closes it.
+- A pick made from the keyboard keeps focus in the field, with the caret after the new chip: arrow keys and Enter (on a hardware keyboard for instance), and any option, skip, Done, day or place activated without a pointer (Enter or Space on it, switch control, assistive technology that activates the element directly). A click that carries no click count (`event.detail === 0`) is read as one of these.
+
+On a device whose main pointer is not touch, a pick focuses the field and places the caret after the chip, as before.
+
+`[focusInputOnSelect]` changes the rule:
+
+| Value | After a pick |
+| --- | --- |
+| `"auto"` (default) | Focus the field on a desktop. On a touch device, put the keyboard away as described above. |
+| `"always"` | Focus the field on every device. On a phone the keyboard stays up, or comes up, after each pick. This was the behaviour before `"auto"` existed. |
+| `"never"` | A pick never focuses the field. On a touch device a tapped pick still puts the keyboard away, as with `"auto"`. On a desktop a focused field stays focused and an unfocused one stays unfocused: a tap on a pill in the dropdown's pill bar does not focus it either, so the shopper clicks the field before typing. |
+
+For example, `focusInputOnSelect="always"`. It can change at any time.
+
+With `AIAutocompleteController` and `[aiaInput]` you own the field, and the controller takes the same option (`focusInputOnSelect`, also through `controller.update()`). The directive follows the same rule: on a touch device a tapped pick blurs your field, and the directive neither focuses it nor moves its caret. `controller.focusesInputOnSelect()` tells your own code which rule is in force.
+
+When `controller.focusesInputOnSelect()` returns `false`, do not focus your field after a pick in your own code. A host that focuses its input after every pick brings the keyboard straight back.
+
+A pick your own code makes while a key press is being handled (Enter in your own `keydown` listener) is read as a keyboard pick too, and keeps focus. If the pick happens later than the key press (after a timer or a request), say so yourself: `controller.selectOption(option, { fromKeyboard: true })`. Without that, a call with no key press or click behind it counts as a tap.
+
+Two things to know before relying on the default:
+
+- **A tablet with a mouse or trackpad** still reports a touch main pointer, so a mouse click on an option there counts as a tap and blurs the field. `"always"` is the opt-out.
+- **Screen readers.** A pick activated without a pointer keeps focus in the field (see above). A screen reader that activates an option by sending a touch, as a double-tap usually does, counts as a tap: nothing holds focus afterwards, it goes to the document body, and the user's position leaves the field until they move back to it. If that matters more to you than the keyboard covering the options, use `"always"`.
+
+## CSS variables
+
+Override on the host element (via `class`). The variables are declared with `:where()` (zero specificity), so a value you set on the host always wins.
+
+The full input also accepts `--aia-input-radius` and `--aia-written-text-font-weight` on its container or an ancestor. Omit them to retain the default `10px` radius and `300` weight; changing `mode` does not reset these overrides. In dropdown-only integrations, style your own input directly.
+
+```css
+.my-search {
+  --aia-input-radius: 0;
+  --aia-written-text-font-weight: 500;
+}
+```
+
+| Variable | Light | Dark | Description |
+|---|---|---|---|
+| `--aia-font-family` | `inherit` | `inherit` | Font used by the library. Defaults to `inherit` so the library picks up your page's font automatically. Set this to pin a specific font on the library without changing the surrounding page. |
+| `--aia-pill-bg` | `#bdbdbd` | `#bdbdbd` | Pill background |
+| `--aia-pill-color` | `#000000` | `#ffffff` | Pill text |
+| `--aia-pill-font-size` | `19px` | `19px` | Pill font size |
+| `--aia-param-label-font-size` | `13.5px` | `13.5px` | Font size of the options box's header label: the parameter the options answer, the pill marked `[data-aia-pill-active]`. Style that label through `[data-aia-pill][data-aia-pill-active]`. |
+| `--aia-option-bg` | `transparent` | `transparent` | Highlighted option background |
+| `--aia-option-color` | `#000000` | `#ffffff` | Option text |
+| `--aia-option-color-selected` | `#000000` | `#ffffff` | Highlighted option text |
+| `--aia-option-font-size` | `16px` | `16px` | Option font size |
+| `--aia-written-text-color` | `#000000` | `#ffffff` | Input text |
+| `--aia-written-text-font-size` | `19px` | `19px` | Input text font size |
+| `--aia-input-radius` | `10px` | `10px` | Full input corner radius. Set `0` for square corners. |
+| `--aia-written-text-font-weight` | `300` | `300` | Written text weight in the full input. Completed chips keep their own typography. |
+| `--aia-caret-color` | `--aia-written-text-color` | `--aia-written-text-color` | Editor caret color. Override independently of input text color. |
+| `--aia-submit-bg` | `#000000` | `#ffffff` | Submit button background |
+| `--aia-submit-bg-disabled` | `--aia-submit-bg` | `--aia-submit-bg` | Submit background when disabled (empty input). Defaults to the enabled background so themed colors aren't washed out. Set this for a faded rest state. |
+| `--aia-submit-bg-ready` | `--aia-submit-bg` | `--aia-submit-bg` | Submit background once the request is complete (the button also lifts slightly). Defaults to the enabled background. |
+| `--aia-submit-color` | `#ffffff` | `#000000` | Submit button icon color |
+| `--aia-dropdown-bg` | — | — | Optional bg color the dropdown's "glass" rim shadow tints toward. Set this to the page background behind the dropdown so the bottom-corner glow blends seamlessly. |
+| `--aia-scrollbar-track` | `rgba(15, 23, 42, 0.05)` | `rgba(255, 255, 255, 0.08)` | The floating options box's thin scrollbar track, shown while a long list overflows. |
+| `--aia-scrollbar-thumb` | `rgba(15, 23, 42, 0.22)` | `rgba(255, 255, 255, 0.28)` | That scrollbar's thumb. |
+| `--aia-streak-rgb` | `99, 102, 241` | `255, 255, 255` | Comma-separated RGB triplet tinting the datepicker's pressed cell, and its selected cell when `--aia-date-selected-bg` is unset. The today ring uses `--aia-date-today-ring`, not this. |
+| `--aia-product-card-width` | `116px` | `116px` | Width of a product card in the strip. The media tile is square, so this also sets its height. |
+| `--aia-product-gap` | `8px` | `8px` | Gap between product cards. |
+| `--aia-product-bg` | `transparent` | `transparent` | Product card background. |
+| `--aia-product-bg-active` | `--aia-option-bg` | `--aia-option-bg` | Product card background on hover. |
+| `--aia-product-media-bg` | `--aia-skeleton-bg` | `--aia-skeleton-bg` | Placeholder fill of the product tile: shown until the photo loads, and behind both fallback tiles (placeholder pictogram or title initial) used when an image URL is missing, blank or fails to load. Once a photo loads the tile is transparent. |
+| `--aia-scroll-arrow-color` | `--aia-option-color` | `--aia-option-color` | Chevron color of the arrow (`--aia-scroll-arrow-color-hover` on hover). `optionsStyle: "classic"` only: the floating box draws a thin scrollbar instead (`--aia-scrollbar-*`). |
+| `--aia-placeholder-fade` | `120ms` | `120ms` | Fade-out of the outgoing placeholder phrase when the starting-state placeholder changes (the incoming one types itself in). |
+| `--aia-product-image-radius` | `8px` | `8px` | Corner radius of a product photo narrower than its square tile (a tall one), which is scaled to fit rather than cropped. A photo that fills the tile takes the tile's own 8px corners. |
+| `--aia-product-placeholder-image` | storefront pictogram | storefront pictogram | The pictogram used by `productImageFallback: "image"` (the default) when an image URL is missing, blank or fails to load. Defaults to a two-tone storefront inlined as a data URI. Set any `url(...)` to swap it; it is centered and contained over `--aia-product-media-bg`. Does not affect `"initial"` tiles. |
+| `--aia-product-title-color` | `--aia-option-color-selected` | `--aia-option-color-selected` | Product title text. Follows the option colors by default, so theming the panel moves suggestions and products together. |
+| `--aia-product-price-color` | `--aia-option-color-selected` | `--aia-option-color-selected` | Product price text. |
+| `--aia-product-compare-at-color` | `currentColor` | `currentColor` | The struck price before a markdown. Defaults to the price's colour. |
+| `--aia-product-compare-at-opacity` | `0.6` | `0.6` | How far the struck price is dimmed. |
+| `--aia-product-vendor-color` | `--aia-option-color` | `--aia-option-color` | Product vendor line. |
+| `--aia-product-focus-ring` | `--aia-option-color-selected` | `--aia-option-color-selected` | Focus ring drawn on a keyboard-focused card. |
+| `--aia-products-label-color` | `--aia-option-color` | `--aia-option-color` | "Items" section label. |
+| `--aia-product-title-font-size` | `12px` | `12px` | Product title font size. |
+| `--aia-product-price-font-size` | `11px` | `11px` | Product price font size. |
+| `--aia-product-vendor-font-size` | `10px` | `10px` | Product vendor font size. |
+| `--aia-products-label-font-size` | `11px` | `11px` | Section label font size. |
+| `--aia-date-panel-width` | `312px` | `312px` | Max width of the whole dropdown panel while the calendar is up — the panel narrows to calendar size. |
+| `--aia-date-cell-size` | `26px` | `26px` | Size of a day's square — the box that carries the highlight, the today ring and the selected fill. |
+| `--aia-date-row-height` | `28px` | `28px` | Height of one week row. Lower it to fit a 6-week month in a shorter dropdown. |
+| `--aia-date-row-min-height` | `20px` | `20px` | The shortest a week row may get when the dropdown is fitted to a short window and the weeks share what is left. Never applies above `--aia-date-row-height`. |
+| `--aia-date-cell-font-size` | `13px` | `13px` | Day-number font size. |
+| `--aia-date-month-font-size` | `14px` | `14px` | Font size of the "March 2026" header. |
+| `--aia-date-weekday-font-size` | `11px` | `11px` | Font size of the S/M/T/W/T/F/S column letters. |
+| `--aia-date-today-ring` | `--aia-option-color` | `--aia-option-color` | Outline drawn around today's date. |
+| `--aia-date-selected-bg` | white at 12% | white at 12% | Fill behind the date a re-edited parameter already holds. |
+| `--aia-date-range-bg` | white at 6% | white at 6% | Band across the days between the two ends of a picked date range. The ends themselves use `--aia-date-selected-bg`. |
+| `--aia-date-reference-bg` | the day's text colour at 14% | the day's text colour at 14% | Fill behind a day another answer already holds (the pickup date while the return date is asked), shown for reference with the number in the selected text colour and a heavier weight; the day stays pickable. |
+| `--aia-time-panel-width` | `240px` | `240px` | Max width of the whole dropdown panel while the time wheel is up. |
+| `--aia-time-font-size` | `15px` | `15px` | The time wheel's numbers and its `:` separator. |
+| `--aia-time-band-bg` | white at 8% | white at 8% | The band behind the wheels' top rows — the chosen time. |
+| `--aia-confirm-bg` | `#262626` | `#a6a6a6` | The solid fill of a checked multi-select checkbox (and, in dark mode, of the Done buttons). |
+| `--aia-confirm-bg-hover` | `#404040` | `#b8b8b8` | The Done buttons on hover in dark mode. |
+| `--aia-confirm-color` | `#ffffff` | `#000000` | The checkbox's checkmark (and, in dark mode, the Done buttons' text). |
+| `--aia-done-bg` / `--aia-done-bg-hover` / `--aia-done-color` | `#e4e8f0` / `#d8dde8` / `#2a3150` | `--aia-confirm-*` | The Done buttons (multi-select and time wheel). |
+| `--aia-multi-done-bg` / `--aia-multi-done-bg-hover` / `--aia-multi-done-color` | `--aia-done-*` | `--aia-done-*` | Override the multi-select Done button alone. |
+| `--aia-multi-done-width` | `100%` (classic: as wide as the widest option) | same | Width of the multi-select Done button. |
+| `--aia-panel-min-width` | `160px` | same | Narrowest the floating options box gets when it hugs its options (desktop). Set `100%` to turn the hug off: the box then stays as wide as the field, up to `--aia-dropdown-max-width`. |
+| `--aia-dropdown-max-width` | `544px` | same | Widest the floating options box gets. `none` lets it span the whole field (with `--aia-panel-min-width: 100%`, it always does). The calendar and the time wheel keep `--aia-date-panel-width` and `--aia-time-panel-width`. |
+| `--aia-option-peek` | `0` | same | How much of one more option row a scrolling options list shows past its visible rows: a unitless number, 0 or more. `0.5` shows half of the next row, a hint that the list scrolls. A list where every option fits is unchanged, and a list that scrolls only because its options wrap onto more lines gets no peek (rows are counted, not measured). A negative reads as 0; a value with a unit (`0.5rem`, `50%`) is invalid and removes the list's height cap. Set it on the widget's container or any ancestor. |
+| `--aia-focus-ring` | `none` | same | Outline drawn around the whole field while it has focus, e.g. `2px solid #1668e3`. Off by default. The editor inside never draws a ring of its own, whatever your page's `:focus-visible` rule says, so this is where focus shows. |
+| `--aia-focus-ring-offset` | `0px` | same | Gap between that ring and the field's border; negative draws it over the border. |
+| `--aia-multi-done-min-width` | `120px` | `120px` | Narrowest the multi-select Done button gets. |
+| `--aia-time-done-bg` / `--aia-time-done-bg-hover` / `--aia-time-done-color` | `--aia-done-*` | `--aia-done-*` | Override the time wheel's Done button alone. |
+| `--aia-location-field-bg-idle` | `transparent` | `transparent` | The location search field at rest. |
+| `--aia-location-field-bg` | `--aia-streak-rgb` at 6% (indigo) | `--aia-streak-rgb` at 6% (white) | The location search field on hover or focus. |
+| `--aia-location-field-radius` | `10px` | `10px` | Corner radius of the location search field. |
+| `--aia-location-font-size` | `15px` | `15px` | The location field's text and the place names. |
+| `--aia-location-row-bg-highlighted` | `--aia-streak-rgb` at 8% (indigo) | `--aia-streak-rgb` at 8% (white) | The highlighted (or hovered) place. |
+| `--aia-skeleton-bg` | `rgba(189, 189, 189, 0.083)` | `#1a1b1d` | Fill color of the option and chip image tiles while their picture loads (unless `--aia-option-image-bg` / `--aia-chip-image-bg` are set). |
+| `--aia-chip-remove-opacity` | `0.32` | `0.32` | Opacity of a chip's remove × (`showChipRemove`). The × is for a mouse or a tap and is hidden from assistive technology; from the keyboard, Backspace at the end of a chip removes it. |
+| `--aia-chip-remove-opacity-hover` | `0.7` | `0.7` | Opacity of that × under a hovering pointer (never on touch). |
+| `--aia-content-inset-left` | `16px` | `16px` | Left inset of the SDK's content: the input wrapper's left padding, and the line the dropdown's content (parameter label, option text, product strip) starts on. Set it when you pad the field to clear a leading icon of your own, so the dropdown's content stays aligned under the typed text. Practical minimum is `10px` (the option text's own inset); both surfaces floor it there. |
+| `--aia-footer-chip-bg` | `--aia-surface` at 65% | `--aia-surface` at 65% | Fill behind the footer's keyboard hint and "Powered by Intent-1" badge. The option list scrolls under the footer, so this keeps both legible over the row passing behind them. `transparent` on the glass surface. |
+
+### Option pictures and counts
+
+Tokens for the option thumbnail, the item count and the chip's picture (the README's "Option pictures and counts" note describes what each draws). The tile is sized by `--aia-option-image-size` (40px), rounded by `--aia-option-image-radius` (12px), spaced by `--aia-option-image-gap` (12px) and filled by `--aia-option-image-bg` (default: `--aia-skeleton-bg`) as a placeholder until its picture loads (or if the picture fails); a loaded picture is scaled to fit rather than cropped and sits on the dropdown's background, and one narrower than the tile is rounded on its own corners by `--aia-option-picture-radius` (6px); in a grid with pictures, an icon row draws its glyph at `--aia-option-tile-icon-size` (1.5em) so it holds the picture column; the count reads `--aia-option-count-font-size` (12px), `--aia-option-count-color` and `--aia-option-count-opacity` (0.6); the chip's tile reads `--aia-chip-image-size` (1.25em of the chip's font), `--aia-chip-image-radius` (4px) and `--aia-chip-image-bg` (default: `--aia-skeleton-bg`), the placeholder fill shown until the picture loads; a loaded picture narrower than the tile narrows it to the picture's own width, so the radius rounds the picture.
+
+## Server-side rendering
+
+The package is render-blocking-safe — the Tier 1 component renders a static shell during SSR / Angular Universal, and the live autocomplete only mounts on the client. For Tier 2 (`new AIAutocompleteController(...)`), gate construction with `isPlatformBrowser`:
+
+```ts
+import { Inject, PLATFORM_ID } from "@angular/core";
+import { isPlatformBrowser } from "@angular/common";
+
+constructor(@Inject(PLATFORM_ID) private platformId: object) {
+  if (isPlatformBrowser(platformId)) {
+    this.ac = new AIAutocompleteController({ ... });
+  }
+}
+```
+
+## All option
+
+`[allOption]="true"` (default `false`) leads a plain question of two or more options with an **All** row, labelled in the UI language. Picking it skips the question, the same as the skip button, so every option stays. Its tile shows up to four of the options' pictures together, or the last option's icon when they have none. It is never added on the starting state, the Smart Suggestion, a price question (its own "any price" declines the bound), pickers or multi-select questions, nor while the shopper types to filter the list. With nothing highlighted, Tab picks the first answer, not All.
+
+## Visitor id kept by the SDK
+
+Without `visitorId`, the SDK can keep the id for you. Pass `analyticsConsent` so it knows the visitor's choice: `true` (allowed), `false` (declined), or `undefined` (not answered yet). Once allowed, it keeps a UUID v4 in the first-party cookie `aia_vid` for a year, renewed on use; declined, it removes that cookie. This needs the feature to be enabled for your account, and nothing is stored without `analyticsConsent`.
+
+```ts
+// Cookiebot, as an example. Return undefined until the visitor answers.
+readonly analyticsConsent = () =>
+  window.Cookiebot?.hasResponse ? window.Cookiebot.consent.statistics : undefined;
+```
+
+```html
+<ai-autocomplete [analyticsConsent]="analyticsConsent"></ai-autocomplete>
+```
+
+Apply a changed choice at once with `refreshAnalyticsConsent()` on the component or `AIAutocompleteController`, rather than at the next event. `getVisitorId()` on either returns the id the events carry, so you can send it with your own events. It is `undefined` before the first response and whenever there is no id.
+
+## Search id
+
+Each search gets its own id, so what happens after it (a results page, a cart, an order) can be tied to the exact search. The SDK makes it: a new one starts with the widget, on `reset()`, and with the shopper's next input after a submit or a product pick. It rides on the SDK's own requests and events once the feature is enabled for your account; until then `getSearchId()` returns `undefined`.
+
+Read it where the search is handed off, before the shopper types again:
+
+```ts
+// On <ai-autocomplete> or AIAutocompleteController.
+onSubmitted(result: AutocompleteResult) {
+  const searchId = this.autocomplete.getSearchId();
+  // Carry it to your results page, and send it with the events that follow.
+}
+```
+
+The id of the last search the current tab handed off (a submit or a product pick) is also kept in `sessionStorage` under `aia:last-search`, as `{ id, at }`, where `at` is when it was handed off, in milliseconds since the epoch.

@@ -1,0 +1,465 @@
+.container {
+  position: relative;
+  /* Inherits the host page's font by default. Consumers can pin a specific
+     font on the library via `--aia-font-family: 'Custom Font'` without
+     affecting the surrounding page. */
+  font-family: var(--aia-font-family, inherit);
+  container-type: inline-size;
+}
+
+.inputWrapper {
+  /* The left inset is a token shared with the dropdown (which insets its
+     content by the same amount), so the typed text, the parameter label,
+     the option text and the product strip share one left edge. A host that
+     pads the field to clear its own leading icon sets --aia-content-inset-left
+     and the dropdown follows. Floored at 10px — the dropdown's sections inset
+     their text by 10px and its own padding can't go below zero, so below
+     10px the two sides would diverge; flooring both keeps them together. */
+  padding: 12px 16px 12px max(10px, var(--aia-content-inset-left, 16px));
+  border: 1px solid var(--aia-border, #b0b0b0);
+  border-radius: var(--aia-input-radius, 10px);
+  background: var(--aia-surface, #ffffff);
+  /* Flat by default; consumers can set --aia-shadow for elevation. */
+  box-shadow: var(--aia-shadow, none);
+  overflow: hidden;
+  display: flex;
+  /* Top-align so the submit button stays by the first line while the editor
+     grows downward and then scrolls internally. */
+  align-items: flex-start;
+  gap: 12px;
+}
+
+/* Opt-in focus ring on the whole field while the editor (or anything else in
+   it) has focus. Off by default: set --aia-focus-ring to an outline value
+   (`2px solid #1668e3`) and --aia-focus-ring-offset to pull it inside the
+   border (negative) or push it out. An outline, not a shadow, so it never
+   replaces --aia-shadow, and it follows the field's corner radius. */
+.inputWrapper:focus-within {
+  outline: var(--aia-focus-ring, none);
+  outline-offset: var(--aia-focus-ring-offset, 0px);
+}
+
+.editorArea {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 22px;
+  /* Airy line box so wrapped rows of chips (and plain text) don't touch. */
+  line-height: var(--aia-editor-line-height, 1.9);
+  font-family: inherit;
+  font-size: var(--aia-written-text-font-size, 14px);
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  /* Grow with content up to a cap of five rows, then hold height and scroll
+     internally — the caret stays in view as the text is pushed up. The
+     scrollbar is hidden so the box reads as a clean growing field. The cap is
+     five line boxes rather than a fixed pixel height so it still lands on a
+     whole row when a consumer resizes the text via
+     --aia-written-text-font-size (`em` here resolves against this element's
+     own font-size, which is that token). */
+  max-height: var(--aia-editor-max-height, calc(var(--aia-editor-line-height, 1.9) * 5em));
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.editorArea::-webkit-scrollbar {
+  display: none;
+}
+
+.input {
+  display: inline;
+  outline: none;
+  background: transparent;
+  color: var(--aia-written-text-color, var(--aia-color-text-default, #fff));
+  caret-color: var(
+    --aia-caret-color,
+    var(--aia-written-text-color, var(--aia-color-text-default, #fff))
+  );
+  font-weight: var(--aia-written-text-font-weight, 300);
+  /* Align the text's inline box with the pill list (also vertical-align: middle)
+     so they share a vertical center when pills stretch the line box to ~36px. */
+  vertical-align: middle;
+}
+
+/* WebKit implements `contenteditable` as a `-webkit-user-modify` presentational
+   hint, and the consumer-isolation reset's `all: revert` rolls presentational
+   hints back — without this the editor computes to `read-only` there and
+   nothing can be typed into it (verified in WebKit 26.0 and 26.6; Chromium
+   keeps the attribute's effect). Pinned by class per attribute value, which
+   outranks the reset. Other engines ignore the property. */
+.input[contenteditable="true"] {
+  -webkit-user-modify: read-write;
+}
+.input[contenteditable="plaintext-only"] {
+  -webkit-user-modify: read-write-plaintext-only;
+}
+
+/* The editor never draws a focus ring of its own; the field shows focus
+   instead (--aia-focus-ring above). A page-wide `:focus-visible { outline … }`
+   names a pseudo-class, so the consumer-isolation reset can't stop it, and it
+   ties with the editor's `outline: none` — whichever stylesheet loaded last
+   wins, and the page's loads last under a dev server, CSS-in-JS or
+   route-split CSS. The ring then outlines the bare editor: a blue bar beside
+   the caret while it is empty, a box around the text once it isn't. Pinned at
+   (0,3,0) so the editor stays bare whatever the load order. */
+.input[contenteditable]:focus,
+.input[contenteditable]:focus-visible {
+  outline: none;
+}
+
+/* Completed params render as inline pills (Figma "RichTextPill") — a compact
+   ~26px chip with regular-weight primary-color text on a faint-gray fill.
+   inline-block gives the padding/radius a box while the text stays part of the
+   editable plain text (the caret system counts characters inside this
+   <strong>). The completed class is stamped by the shared renderer as a global
+   string, so match it via [class~=] to bypass CSS Modules' hashing. */
+:where(.input) strong[class~="magicx-aia-segment--completed"] {
+  /* inline-block, so the chip is one unit on its line: when the line runs out
+     the whole chip moves to the next one instead of breaking in the middle
+     (between its icon and its text, or at a space). max-width keeps a chip
+     wider than the whole field inside it: its text then wraps within the
+     chip, drawn as one rounded box of several lines (white-space: normal
+     below; the field's overflow-wrap / word-break are inherited, so one very
+     long word cannot push it out either). */
+  display: inline-block;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 3px 6px;
+  /* An inline-block counts its vertical padding in the line box, where the
+     inline chip this replaces did not. The negative margin takes it back out,
+     and the baseline alignment keeps the chip's text on the surrounding
+     text's baseline, so rows of chips sit exactly --aia-editor-line-height
+     apart, as plain text does. */
+  margin: -3px 0;
+  vertical-align: baseline;
+  /* Rounded rectangle, not a full capsule. */
+  border-radius: 6px;
+  background: var(--aia-completed-pill-bg, rgba(189, 189, 189, 0.105));
+  color: var(--aia-completed-pill-color, var(--aia-written-text-color, #fff));
+  font-size: var(--aia-pill-font-size, 14px);
+  font-weight: 400;
+  line-height: normal;
+  white-space: normal;
+  /* Tighten the tracking so the chip's horizontal padding doesn't make the
+     recognized phrase read wider than the same words as plain text. The exact
+     per-chip amount is set inline by the renderer (renderEditable); this is a
+     fallback for any chip the renderer didn't stamp. */
+  letter-spacing: var(--aia-completed-pill-tracking, -0.02em);
+  cursor: pointer;
+  /* Smooth hover fade. Neutralized by the data-animations="off" block. */
+  transition: background-color 150ms ease;
+}
+
+/* Hover highlight — a slightly stronger fill so a pointed-at pill reads as
+   tappable. Declared between the base and editing rules so editing wins. */
+:where(.input) strong[class~="magicx-aia-segment--completed"]:hover {
+  background: var(--aia-completed-pill-bg-active, rgba(189, 189, 189, 0.35));
+}
+
+/* A chip whose removal finds items when the search found none (custom_fields.blocking_filters).
+   Greyed out at half opacity. After the hover rule, so it stays greyed while pointed at. */
+:where(.input) strong[class~="magicx-aia-segment--blocking"] {
+  opacity: var(--aia-blocking-chip-opacity, 0.5);
+}
+
+/* The × of a greyed chip keeps its normal weight: its opacity multiplies with the chip's, so it is divided back out. */
+:where(.input)
+  strong[class~="magicx-aia-segment--blocking"]
+  span[class~="magicx-aia-segment-remove"] {
+  opacity: calc(var(--aia-chip-remove-opacity, 0.32) / var(--aia-blocking-chip-opacity, 0.5));
+}
+
+@media (hover: hover) {
+  :where(.input)
+    strong[class~="magicx-aia-segment--blocking"]
+    span[class~="magicx-aia-segment-remove"]:hover {
+    opacity: calc(
+      var(--aia-chip-remove-opacity-hover, 0.7) /
+      var(--aia-blocking-chip-opacity, 0.5)
+    );
+  }
+}
+
+/* The picked option's icon inside a completed chip (see `icon_svg` on
+   CompletedParamState). Inline-block, one em square and sat on the text
+   baseline; the chip is one inline-block, so the icon never ends a line
+   apart from its text. contentEditable is off on it (the renderer sets that) so it adds
+   no characters to the caret's plain text. */
+:where(.input) span[class~="magicx-aia-segment-icon"] {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 4px;
+  vertical-align: -0.125em;
+  pointer-events: none;
+  user-select: none;
+  /* Own compositing layer. The row (entrance) and the chip (promotion fade)
+     animate on a layer WebKit drops when the animation ends; content drawn at
+     a fractional x then re-rasterizes on a different sub-pixel, which crisp
+     SVG strokes show as a nudge to the right. A permanent layer keeps the
+     glyph's rasterization stable across that hand-off. */
+  will-change: transform;
+}
+
+:where(.input) span[class~="magicx-aia-segment-icon"] svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The chip's remove "×" (`showChipRemove`). Deliberately quiet: a thin glyph
+   a little smaller than the text, at low opacity, that firms up on hover. Its
+   tap area is padded out past the glyph (a negative margin keeps the chip the
+   same width) so it is easy to hit without looking like a button. */
+:where(.input) span[class~="magicx-aia-segment-remove"] {
+  display: inline-block;
+  width: 0.62em;
+  height: 0.62em;
+  margin-left: 5px;
+  padding: 4px;
+  margin-top: -4px;
+  margin-bottom: -4px;
+  margin-right: -4px;
+  box-sizing: content-box;
+  vertical-align: -0.02em;
+  color: currentColor;
+  opacity: var(--aia-chip-remove-opacity, 0.32);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  /* Safari: the caret cannot be placed inside it. */
+  -webkit-user-modify: read-only;
+  transition: opacity 120ms ease;
+}
+
+/* Only where a pointer can hover: a touch would leave it stuck firmed up. */
+@media (hover: hover) {
+  :where(.input) span[class~="magicx-aia-segment-remove"]:hover {
+    opacity: var(--aia-chip-remove-opacity-hover, 0.7);
+  }
+}
+
+:where(.input) span[class~="magicx-aia-segment-remove"] svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+}
+
+/* By class: a page's `svg path { fill: … }` would beat the attribute-less path. */
+:where(.input) span[class~="magicx-aia-segment-remove"] svg path {
+  fill: none;
+  stroke: currentColor;
+}
+
+/* The picked option's picture: a small rounded tile inline before the chip
+   text, in place of the icon. It is an empty inline span whose left padding
+   is the tile's width and whose background is the picture (set inline as
+   --aia-chip-image by the renderer) over a placeholder fill — not an <img>,
+   which as an atomic inline would let the line break between it and the
+   chip's text. The tile's height is the chip's own content height, so it
+   never grows the input's line. The fill shows until the picture paints and
+   stays if it never does; contentEditable is off on it (the renderer sets
+   that) so it adds no characters to the caret's plain text. */
+:where(.input) span[class~="magicx-aia-segment-image"] {
+  display: inline;
+  padding-left: min(
+    var(--aia-chip-image-size, 1.25em),
+    var(--aia-chip-image-fit, var(--aia-chip-image-size, 1.25em))
+  );
+  margin-right: 5px;
+  border-radius: var(--aia-chip-image-radius, 4px);
+  background:
+    var(--aia-chip-image, none) center / contain no-repeat,
+    var(--aia-chip-image-bg, var(--aia-skeleton-bg, rgba(189, 189, 189, 0.083)));
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Once the picture has loaded the placeholder fill steps aside, so a picture
+   that doesn't fill the tile sits on the chip rather than on a grey box. The
+   renderer sets the attribute when the picture loads, and narrows the tile to
+   a tall picture's own width (--aia-chip-image-fit, capped by the size above)
+   so the radius rounds the picture itself. */
+:where(.input) span[class~="magicx-aia-segment-image"][data-aia-image-loaded] {
+  background: var(--aia-chip-image, none) center / contain no-repeat;
+}
+
+/* Re-edit highlight — applied to the completed pill being re-edited (after a
+   tap). Reuses the exact hover fill so the highlight persists from tap until an
+   option is selected. Hides the native caret; cursor switches to text since the
+   pill is in text-replacement mode. The editing class is written by the shared
+   renderer (a global string), so target it via an attribute selector to bypass
+   CSS Modules' hashing. Declared last so it wins on a strong carrying both
+   classes. */
+:where(.input) strong[class~="magicx-aia-segment--editing"] {
+  background: var(--aia-completed-pill-bg-active, rgba(189, 189, 189, 0.35));
+  caret-color: transparent;
+  cursor: text;
+}
+
+/* In re-edit mode the caret is parked just *before* the bold strong (see
+   useContentEditableEditor.ts) — that means it sits in the parent .input, not
+   inside the strong, so the rule above doesn't hide it. Use :has() to hide
+   the caret on the whole editor while any completed param is selected. */
+.input:has(strong[class~="magicx-aia-segment--editing"]) {
+  caret-color: transparent;
+}
+
+:where(.input) strong[class~="magicx-aia-segment--editing"]::selection {
+  background: transparent;
+  color: inherit;
+}
+:where(.input) strong[class~="magicx-aia-segment--editing"]::-moz-selection {
+  background: transparent;
+  color: inherit;
+}
+
+/* Placeholder via ::before so it doesn't enter the editable DOM. The text is
+   typed in one character at a time by the core's typewriter (the attribute
+   holds the typed prefix); the only fade is the outgoing phrase when the
+   placeholder changes — its duration mirrors PLACEHOLDER_FADE_OUT_MS. */
+.input[data-aia-empty="true"][data-placeholder]::before {
+  content: attr(data-placeholder);
+  color: var(--aia-color-text-muted, #c1c4cb);
+  opacity: 0.7;
+  pointer-events: none;
+  transition: opacity var(--aia-placeholder-fade, 120ms) ease-out;
+}
+
+/* The core updates state only at compositionend, so the editor still reads empty during IME composition.
+   Hide the placeholder beside the composing text. */
+.input[data-aia-empty="true"][data-placeholder][data-aia-composing]::before {
+  content: none;
+}
+
+.input[data-aia-placeholder-leaving]::before {
+  opacity: 0;
+}
+
+/* The empty box's hint (the lead word and the starting options, swapping
+   one at a time) is a sibling laid over the input; while it shows, the
+   input's own placeholder steps aside, and during IME composition the hint
+   steps aside for the composing text. */
+.input[data-aia-empty="true"][data-placeholder][data-aia-hint]::before {
+  content: none;
+}
+
+[data-aia-hint-el]:has(+ .input[data-aia-composing]) {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .input[data-aia-empty="true"][data-placeholder]::before {
+    transition-duration: 0s;
+  }
+}
+
+/* Empty inline contentEditables have no inline box for the caret to render
+   in. Switch to inline-block (min-width matches the caret line) when empty,
+   so the caret stays visible while focused. */
+.input[data-aia-empty="true"] {
+  display: inline-block;
+  min-width: 1px;
+}
+
+.pillListContainer {
+  display: inline;
+  margin-left: 8px;
+}
+
+.pillListContainer:empty,
+.pillListContainer[data-aia-pill-wrapped] {
+  margin-left: 0;
+}
+
+.submitSlot {
+  display: contents;
+}
+
+/* Word → chip. A newly recognised param (renderEditable stamps shimmer-sweep
+   on it) keeps its text in place while the chip forms around it: the fill and
+   padding grow in over 300ms, and the picked option's icon or picture grows in
+   front of the word — its width opening the room (so the words slide over),
+   a small spring on its scale, a quick fade. The text itself never fades, so
+   a typed word turns into a chip rather than vanishing and coming back. */
+:where(.input) strong[class~="magicx-aia-shimmer-sweep"] {
+  animation: aiaChipForm 300ms ease both;
+}
+
+:where(.input) strong[class~="magicx-aia-shimmer-sweep"] span[class~="magicx-aia-segment-icon"] {
+  animation:
+    aiaTileGrow 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both,
+    aiaTileSpring 380ms cubic-bezier(0.3, 1.5, 0.5, 1) both,
+    aiaTileFade 200ms ease both;
+}
+
+/* The picture tile is an inline box (see its own rule), which can't scale, so
+   it opens and fades without the spring. */
+:where(.input) strong[class~="magicx-aia-shimmer-sweep"] span[class~="magicx-aia-segment-image"] {
+  animation:
+    aiaImageGrow 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both,
+    aiaTileFade 200ms ease both;
+}
+
+@keyframes aiaChipForm {
+  from {
+    background-color: transparent;
+    padding-left: 0;
+    padding-right: 0;
+  }
+}
+
+@keyframes aiaTileGrow {
+  from {
+    width: 0;
+    margin-right: 0;
+  }
+}
+
+@keyframes aiaTileSpring {
+  from {
+    transform: scale(0.4);
+  }
+}
+
+/* A hair above zero, like the other fades — see magicx-aia-fadeIn. */
+@keyframes aiaTileFade {
+  from {
+    opacity: 0.01;
+  }
+}
+
+@keyframes aiaImageGrow {
+  from {
+    padding-left: 0;
+    margin-right: 0;
+  }
+}
+
+/* Reduced motion: a word becomes a chip at once. */
+@media (prefers-reduced-motion: reduce) {
+  :where(.input) strong[class~="magicx-aia-shimmer-sweep"],
+  :where(.input) strong[class~="magicx-aia-shimmer-sweep"] span[class~="magicx-aia-segment-icon"],
+  :where(.input) strong[class~="magicx-aia-shimmer-sweep"] span[class~="magicx-aia-segment-image"] {
+    animation: none;
+  }
+}
+
+/* --- Text box growth ---
+   watchEditorHeight writes the editor's height on every change, so a new line
+   opens over EDITOR_GROW_MS (340ms) instead of popping in. Reduced motion and
+   `animations: false` drop the slide; the height still follows the text. */
+.editorArea {
+  transition: height 340ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .editorArea {
+    transition: none;
+  }
+}

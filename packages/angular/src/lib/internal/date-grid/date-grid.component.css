@@ -1,0 +1,199 @@
+/* --- Datepicker (replaces the options grid for date suggestions) ---
+
+   One of three hand-maintained copies (vanilla styles.css, React's
+   DateGrid.module.css, this file). Only the class-naming layer differs — this
+   copy keeps vanilla's own `magicx-aia-*` names because the component renders
+   with ViewEncapsulation.None, exactly like the product strip. The
+   declarations must match, and `datepickerParity.test.ts` fails the build if
+   they drift. See CLAUDE.md's duplicated-stylesheet rule.
+
+   Every colour resolves through the same --aia-option-* chain the option rows
+   use. The dropdown paints a background but sets no `color`, so anything here
+   relying on `color: inherit` would pick up the HOST page's text colour and go
+   black on a dark panel — and `prefers-color-scheme` can't be used to guess,
+   because the panel's darkness comes from --aia-surface, which the media query
+   says nothing about. Going through the option chain means one consumer
+   override restyles the calendar and the options together. */
+.magicx-aia-datepicker {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  /* Bottom-heavier trim than the top: the compression the compact calendar
+     asks for comes out of the bottom edge and the space between cells, never
+     the header area or the side gutters. */
+  padding: 4px 2px 4px;
+}
+
+.magicx-aia-datepicker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 6px 6px;
+}
+
+.magicx-aia-datepicker-month {
+  font-family: inherit;
+  font-size: var(--aia-date-month-font-size, 14px);
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--aia-option-color-selected, var(--aia-color-text-default, #fff));
+}
+
+.magicx-aia-datepicker-nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--aia-option-color, var(--aia-color-text-muted, #c1c4cb));
+  cursor: pointer;
+  transition:
+    color 150ms ease-out,
+    background-color 150ms ease-out;
+}
+
+.magicx-aia-datepicker-nav:hover {
+  color: var(--aia-option-color-selected, var(--aia-color-text-default, #fff));
+  background: var(--aia-option-bg, transparent);
+}
+
+.magicx-aia-datepicker-weekdays,
+.magicx-aia-datepicker-grid {
+  display: grid;
+  /* The 7 columns live on the cell container itself, not on an ancestor:
+     KeyboardController.getEffectiveColumns() measures grid-template-columns by
+     walking up from option-0's PARENT, and it is this number that makes
+     ArrowDown mean "+1 week". */
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+/* The weeks. A row is --aia-date-row-height tall whenever there is room, which
+   keeps a month readable in a narrow dropdown without letting a 6-row month
+   grow the panel past the options grid it replaces. In a panel fitted to a
+   short window (data-aia-fit, see appearance.css) the calendar is the section
+   that gives: the rows share what is left, down to --aia-date-row-min-height,
+   so the whole month stays on screen with its bottom padding instead of the
+   last week being sliced by the panel's edge. Only below that floor does the
+   panel scroll. */
+.magicx-aia-datepicker-grid {
+  flex: 1 1 auto;
+  /* Without it the grid's automatic minimum is its full-height rows, and
+     nothing squeezes. */
+  min-height: 0;
+  /* The floor never exceeds the chosen height, so a host that set a row
+     shorter than the floor still gets exactly its own height. */
+  grid-auto-rows: minmax(
+    min(var(--aia-date-row-min-height, 20px), var(--aia-date-row-height, 28px)),
+    var(--aia-date-row-height, 28px)
+  );
+}
+
+.magicx-aia-datepicker-weekday {
+  padding: 2px 0;
+  text-align: center;
+  font-family: inherit;
+  font-size: var(--aia-date-weekday-font-size, 11px);
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--aia-option-color, var(--aia-color-text-muted, #c1c4cb));
+  opacity: 0.7;
+}
+
+.magicx-aia-date-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Deliberately NOT sized here. Giving the grid item a definite size (an
+     aspect-ratio, a width) stops it stretching to its track, so it parks at
+     the track's start edge and the whole month drifts left of the weekday
+     header above it — the two grids agree on their columns, and only the
+     items disagree, which makes it look like a column-count bug. The cell
+     fills its track; the square is the number span inside it. */
+  min-width: 0;
+  /* No height of its own: the cell fills its row, and the row's height is the
+     grid's to give (see the weeks rule above), so a short window can squeeze
+     the weeks instead of cutting the last one off. */
+  font-family: inherit;
+  font-size: var(--aia-date-cell-font-size, 13px);
+  font-weight: 450;
+  line-height: 20px;
+  color: var(--aia-option-color, var(--aia-color-text-muted, #c1c4cb));
+}
+
+/* The visual box: everything a cell paints — fill, ring, press — lands here so
+   it reads as a square centred in its column rather than a full-width band. */
+.magicx-aia-date-cell-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--aia-date-cell-size, 26px);
+  height: var(--aia-date-cell-size, 26px);
+  /* A squeezed row (see the weeks rule) is shorter than the square: it stays
+     inside its own row rather than touching the week above and below. */
+  max-height: 100%;
+  border-radius: 6px;
+}
+
+.magicx-aia-date-cell--day {
+  cursor: pointer;
+}
+
+.magicx-aia-date-cell--blank {
+  cursor: default;
+}
+
+/* A day before today: dimmed so the month visibly starts at today, but still
+   fully interactive — hover and click behave like any other day. */
+.magicx-aia-date-cell--past {
+  opacity: 0.35;
+}
+
+.magicx-aia-date-cell--day:hover .magicx-aia-date-cell-number,
+.magicx-aia-date-cell--highlighted .magicx-aia-date-cell-number {
+  color: var(--aia-option-color-selected, var(--aia-color-text-default, #fff));
+  background: var(--aia-option-bg, transparent);
+  font-weight: 500;
+}
+
+/* Today reads as an outline, the committed answer as a fill — so a re-edited
+   date can show both at once without either being ambiguous. */
+.magicx-aia-date-cell--today .magicx-aia-date-cell-number {
+  box-shadow: inset 0 0 0 1px
+    var(--aia-date-today-ring, var(--aia-option-color, var(--aia-color-text-muted, #c1c4cb)));
+}
+
+/* Between the two ends of a picked span. The band sits on the CELL, not on the
+   number square inside it, so consecutive days join into one continuous strip
+   instead of a row of separate pills — the ends stay the two filled squares. */
+.magicx-aia-date-cell--in-range {
+  background: var(--aia-date-range-bg, rgba(var(--aia-streak-rgb, 255, 255, 255), 0.06));
+}
+
+.magicx-aia-date-cell--selected .magicx-aia-date-cell-number {
+  color: var(--aia-option-color-selected, var(--aia-color-text-default, #fff));
+  background: var(--aia-date-selected-bg, rgba(var(--aia-streak-rgb, 255, 255, 255), 0.12));
+  font-weight: 500;
+}
+
+/* A day another answer already holds (the pickup date while the return date is
+   asked): a filled box for reference, still pickable. The fill is mixed from
+   the day's own text colour, not the streak tint, so it shows on a light panel
+   and a dark one alike, whatever the theme sets. */
+.magicx-aia-date-cell--reference .magicx-aia-date-cell-number {
+  color: var(--aia-option-color-selected, var(--aia-color-text-default, #fff));
+  background: var(--aia-date-reference-bg, color-mix(in srgb, currentColor 14%, transparent));
+  font-weight: 500;
+}
+
+.magicx-aia-date-cell--pressed .magicx-aia-date-cell-number {
+  opacity: 0.8;
+  background: rgba(var(--aia-streak-rgb, 255, 255, 255), 0.06);
+}

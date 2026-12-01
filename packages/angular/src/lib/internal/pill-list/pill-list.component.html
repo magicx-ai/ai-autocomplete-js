@@ -1,0 +1,42 @@
+<ng-container *ngIf="loading && pills.length === 0; else realPills">
+  <span class="aia-pill-list" data-aia-pill-list-loading="">
+    <span
+      *ngFor="let w of fallbackSkeletonWidths; trackBy: trackByWidth; let i = index"
+      data-aia-pill-skeleton=""
+      class="aia-pill aia-pill-skeleton"
+      [class.aia-pill-rounded]="rounded"
+      [style.width.px]="w"
+      [style.--aia-pill-opacity]="pillOpacity(i)"
+    ></span>
+  </span>
+</ng-container>
+
+<ng-template #realPills>
+  <span
+    class="aia-pill-list"
+    [attr.data-aia-pill-list-loading]="loading ? '' : null"
+  >
+    <button
+      *ngFor="let pill of pills; trackBy: trackByType; let i = index"
+      type="button"
+      data-aia-pill=""
+      [attr.data-aia-pill-active]="i === activePillIndex ? '' : null"
+      [attr.data-aia-loading]="loading ? '' : null"
+      [attr.data-aia-smart-suggestion]="isSmartSuggestion(pill) ? (isCompletionHeader(pill) ? 'header' : '') : null"
+      tabindex="-1"
+      class="aia-pill"
+      [class.aia-pill-rounded]="rounded"
+      [class.aia-pill-skeleton]="loading"
+      [style.--aia-pill-opacity]="pillOpacity(i)"
+      [disabled]="loading"
+      (mousedown)="onPillMouseDown($event)"
+      (click)="onPillClick(i)"
+    >
+      <ng-container *ngIf="isSmartSuggestion(pill); else plainLabel"
+        ><span class="aia-smart-suggestion-text">{{ pill.text }}</span
+        ><span class="aia-smart-suggestion-sparkle" [innerHTML]="sparkleSvg"></span
+      ></ng-container>
+      <ng-template #plainLabel>{{ pill.text }}</ng-template>
+    </button>
+  </span>
+</ng-template>

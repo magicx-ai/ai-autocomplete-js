@@ -1,0 +1,51 @@
+/* The component host (class-bound, so the rule outranks the isolation reset) is
+   layout-transparent — the fade wrapper / grid below it
+   become direct children of the consumer (e.g. the dropdown's stack). */
+.aia-grid-host {
+  display: contents;
+}
+
+.aia-grid {
+  display: grid;
+  grid-template-columns: repeat(
+      auto-fit,
+      minmax(min(var(--aia-grid-min), 100%), var(--aia-grid-max, 1fr))
+    );
+  gap: var(--aia-grid-gap, 0);
+}
+
+/* Scrollable variant — capped height, rows packed from the top instead of
+   stretching to fill the container.
+
+   The scrollbar is hidden in every engine, as the product strip's and the
+   input's already are: the list stays scrollable by wheel, trackpad, touch
+   and keyboard, and the dropdown's "more below" arrow says there is more.
+   Styling it instead (a thin, tinted bar) looked right only in Chrome, whose
+   macOS overlay scrollbar ignores the ::-webkit-scrollbar rules — Safari drew
+   a permanent bar over the list.
+
+   overscroll-behavior: contain keeps a wheel or trackpad fling that runs past
+   either end of the list from scrolling the page behind the dropdown. */
+.aia-grid[data-scroll] {
+  grid-auto-rows: min-content;
+  align-content: start;
+  justify-content: start;
+  /* The scroll box's reserved band (--aia-grid-scroll-* / --aia-grid-overlap-*)
+     is deliberately NOT declared here — see the rule in
+     appearance.css for why. */
+  max-height: var(--aia-grid-max-height, 120px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.aia-grid[data-scroll]::-webkit-scrollbar {
+  display: none;
+}
+
+/* Classic options box (optionsStyle: "classic"): the panel as it was
+   before the floating box: it unfolds out of the input with a stroke, at
+   full size. Generated from the values the floating-box changes replaced;
+   keep in step across the vanilla, React and Angular copies. */
+:where([data-aia-options-style="classic"]) .aia-grid[data-scroll] {
+  max-height: var(--aia-grid-max-height, 120px);
+}

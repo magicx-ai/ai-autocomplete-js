@@ -1,0 +1,103 @@
+<div
+  #container
+  class="magicx-aia magicx-aia-container"
+  [attr.data-pill-placement]="pillPlacement"
+  [attr.data-options-position]="optionsPosition"
+  [attr.data-animations]="animations ? 'on' : 'off'"
+  [attr.data-aia-options-style]="optionsStyle"
+  [attr.data-mode]="resolvedMode"
+>
+  <ai-autocomplete-dropdown
+    *ngIf="controller"
+    [controller]="controller"
+    [showPills]="showDropdownPills"
+    [showSkipButton]="showSkipButton"
+    [showOptionIcons]="showOptionIcons"
+    [showOptionImages]="showOptionImages"
+    [showOptionCounts]="showOptionCounts"
+    [productsLayout]="productsLayout"
+    [productImageFallback]="productImageFallback"
+    [showProductVendor]="showProductVendor"
+    [language]="language"
+  ></ai-autocomplete-dropdown>
+
+  <div
+    class="magicx-aia-input-wrapper"
+    data-aia-input-wrapper=""
+    (click)="onWrapperClick($event)"
+    (keyup)="$event.stopPropagation()"
+  >
+    <div #editorArea class="magicx-aia-editor-area" data-aia-editor="">
+      <div
+        #editor
+        *ngIf="controller"
+        [aiaEditorHost]="controller"
+        [autoFocus]="autoFocus"
+        [showChipIcons]="showChipIcons"
+        [showChipImages]="showChipImages"
+        [showChipRemove]="showChipRemove"
+        [showInlinePills]="showInlinePills"
+        class="magicx-aia-input"
+        data-aia-input=""
+      ></div>
+
+      <ng-container *ngIf="controller && showInlinePills">
+        <span
+          #pillContainer
+          class="magicx-aia-pill-list-container"
+          data-aia-pill-list-container=""
+          *ngIf="
+            (controller.isLoading$ | async) ||
+              ((controller.suggestionPills$ | async)?.length ?? 0) > 0
+          "
+        >
+          <aia-pill-list
+            [pills]="(controller.suggestionPills$ | async) ?? []"
+            [activePillIndex]="0"
+            [activeSelected]="(controller.isActivePillSelected$ | async) ?? false"
+            [loading]="(controller.isLoading$ | async) ?? false"
+            (selectPill)="onSelectPill($event)"
+          ></aia-pill-list>
+        </span>
+      </ng-container>
+    </div>
+
+    <ng-container [ngSwitch]="submitButtonState">
+      <aia-submit-button
+        *ngSwitchCase="'default'"
+        [disabled]="
+          !(
+            controller &&
+            canSubmit({
+              segments: (controller.segments$ | async) ?? [],
+              completedParams: (controller.completedParams$ | async) ?? []
+            })
+          )
+        "
+        [ready]="
+          !!controller &&
+          !!(controller.isReady$ | async) &&
+          canSubmit({
+            segments: (controller.segments$ | async) ?? [],
+            completedParams: (controller.completedParams$ | async) ?? []
+          })
+        "
+        [busy]="!!controller && !!(controller.isSubmitting$ | async)"
+        [label]="submitLabel"
+        (submit)="onSubmitButtonClick($event)"
+      ></aia-submit-button>
+
+      <span
+        *ngSwitchCase="'custom'"
+        data-aia-submit=""
+        data-aia-submit-slot=""
+        [attr.data-aia-submit-state]="controller && (controller.isSubmitting$ | async) ? 'busy' : null"
+        [attr.aria-busy]="controller && (controller.isSubmitting$ | async) ? 'true' : null"
+        class="magicx-aia-submit-slot"
+        (click)="onSubmitSlotClick($event)"
+      >
+        <ng-container *ngTemplateOutlet="customSubmitTemplate"></ng-container>
+      </span>
+    </ng-container>
+  </div>
+</div>

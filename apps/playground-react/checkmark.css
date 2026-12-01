@@ -1,0 +1,48 @@
+.checkmark {
+  position: absolute;
+  bottom: -130px;
+  left: 50%;
+  transform: translateX(-50%) translateY(8px) scale(0.8);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 10;
+  animation: none;
+}
+
+.checkmark.visible {
+  animation: checkmarkFadeInOut 3s ease forwards;
+}
+
+@keyframes checkmarkFadeInOut {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(8px) scale(0.8);
+  }
+  10% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+  80% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-8px) scale(0.8);
+  }
+}
+
+.checkmark-path {
+  stroke-dasharray: 30;
+  stroke-dashoffset: 30;
+}
+
+.checkmark.visible .checkmark-path {
+  animation: drawCheck 0.4s ease forwards 0.1s;
+}
+
+@keyframes drawCheck {
+  to {
+    stroke-dashoffset: 0;
+  }
+}

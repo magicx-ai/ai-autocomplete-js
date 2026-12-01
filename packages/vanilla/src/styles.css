@@ -1,0 +1,3162 @@
+/* ===================================================================
+   Vanilla core styles — stable BEM class names (magicx-aia-*)
+   Auto-injected at runtime on first instantiation.
+   =================================================================== */
+
+/* --- Container --- */
+.magicx-aia {
+  position: relative;
+  /* Inherits the host page's font by default. Consumers can pin a specific
+     font on the library via `--aia-font-family: 'Custom Font'` without
+     affecting the surrounding page. */
+  font-family: var(--aia-font-family, inherit);
+  container-type: inline-size;
+}
+
+/* --- Input wrapper --- */
+.magicx-aia-input-wrapper {
+  /* The left inset is a token shared with the dropdown (which insets its
+     content by the same amount), so the typed text, the parameter label,
+     the option text and the product strip share one left edge. A host that
+     pads the field to clear its own leading icon sets --aia-content-inset-left
+     and the dropdown follows. Floored at 10px — the dropdown's sections inset
+     their text by 10px and its own padding can't go below zero, so below
+     10px the two sides would diverge; flooring both keeps them together. */
+  padding: 12px 16px 12px max(10px, var(--aia-content-inset-left, 16px));
+  border: 1px solid var(--aia-border, #b0b0b0);
+  border-radius: var(--aia-input-radius, 10px);
+  background: var(--aia-surface, #ffffff);
+  /* Flat by default; consumers can set --aia-shadow for elevation. */
+  box-shadow: var(--aia-shadow, none);
+  overflow: hidden;
+  display: flex;
+  /* Top-align so the submit button stays by the first line while the editor
+     grows downward and then scrolls internally. */
+  align-items: flex-start;
+  gap: 12px;
+}
+
+/* Opt-in focus ring on the whole field while the editor (or anything else in
+   it) has focus. Off by default: set --aia-focus-ring to an outline value
+   (`2px solid #1668e3`) and --aia-focus-ring-offset to pull it inside the
+   border (negative) or push it out. An outline, not a shadow, so it never
+   replaces --aia-shadow, and it follows the field's corner radius. */
+.magicx-aia-input-wrapper:focus-within {
+  outline: var(--aia-focus-ring, none);
+  outline-offset: var(--aia-focus-ring-offset, 0px);
+}
+
+/* --- Editor area (wraps the editable input + inline pill list sibling) --- */
+.magicx-aia-editor {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 22px;
+  /* Airy line box so wrapped rows of chips (and plain text) don't touch. */
+  line-height: var(--aia-editor-line-height, 1.9);
+  font-family: inherit;
+  font-size: var(--aia-written-text-font-size, 14px);
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  /* Grow with content up to a cap of five rows, then hold height and scroll
+     internally — the caret stays in view as the text is pushed up. The
+     scrollbar is hidden so the box reads as a clean growing field. The cap is
+     five line boxes rather than a fixed pixel height so it still lands on a
+     whole row when a consumer resizes the text via
+     --aia-written-text-font-size (`em` here resolves against this element's
+     own font-size, which is that token). */
+  max-height: var(--aia-editor-max-height, calc(var(--aia-editor-line-height, 1.9) * 5em));
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.magicx-aia-editor::-webkit-scrollbar {
+  display: none;
+}
+
+/* --- Editable input (contentEditable; inline so pills flow alongside) --- */
+.magicx-aia-input {
+  display: inline;
+  outline: none;
+  background: transparent;
+  color: var(--aia-written-text-color, var(--aia-color-text-default, #fff));
+  caret-color: var(
+    --aia-caret-color,
+    var(--aia-written-text-color, var(--aia-color-text-default, #fff))
+  );
+  font-weight: var(--aia-written-text-font-weight, 300);
+  /* Align the text's inline box with the pill list (also vertical-align: middle)
+     so they share a vertical center when pills stretch the line box to ~36px. */
+  vertical-align: middle;
+}
+
+/* WebKit implements `contenteditable` as a `-webkit-user-modify` presentational
+   hint, and the consumer-isolation reset's `all: revert` rolls presentational
+   hints back — without this the editor computes to `read-only` there and
+   nothing can be typed into it (verified in WebKit 26.0 and 26.6; Chromium
+   keeps the attribute's effect). Pinned by class per attribute value, which
+   outranks the reset. Other engines ignore the property. */
+.magicx-aia-input[contenteditable="true"] {
+  -webkit-user-modify: read-write;
+}
+.magicx-aia-input[contenteditable="plaintext-only"] {
+  -webkit-user-modify: read-write-plaintext-only;
+}
+
+/* The editor never draws a focus ring of its own; the field shows focus
+   instead (--aia-focus-ring above). A page-wide `:focus-visible { outline … }`
+   names a pseudo-class, so the consumer-isolation reset can't stop it, and it
+   ties with the editor's `outline: none` — whichever stylesheet loaded last
+   wins, and the page's loads last under a dev server, CSS-in-JS or
+   route-split CSS. The ring then outlines the bare editor: a blue bar beside
+   the caret while it is empty, a box around the text once it isn't. Pinned at
+   (0,3,0) so the editor stays bare whatever the load order. */
+.magicx-aia-input[contenteditable]:focus,
+.magicx-aia-input[contenteditable]:focus-visible {
+  outline: none;
+}
+
+/* Empty inline contentEditables don't have an inline box, so the browser has
+   nowhere to render the caret. Switching to inline-block gives it presence;
+   the min-width is just wide enough for the caret line. */
+.magicx-aia-input[data-aia-empty="true"] {
+  display: inline-block;
+  min-width: 1px;
+}
+
+/* Completed params render as inline pills (Figma "RichTextPill") — a compact
+   ~26px chip with regular-weight primary-color text on a faint-gray fill.
+   inline-block gives the padding / radius a box while the text stays part of
+   the editable plain text (the caret system counts characters inside this
+   <strong>).
+   :where() zeroes the wrapper so the rule sits at (0,1,1) — the same
+   specificity as a consumer's `.magicx-aia-input strong`, which then wins on
+   cascade order (their stylesheet loads after this injected one). */
+:where(.magicx-aia-input) strong.magicx-aia-segment--completed {
+  /* inline-block, so the chip is one unit on its line: when the line runs out
+     the whole chip moves to the next one instead of breaking in the middle
+     (between its icon and its text, or at a space). max-width keeps a chip
+     wider than the whole field inside it: its text then wraps within the
+     chip, drawn as one rounded box of several lines (white-space: normal
+     below; the field's overflow-wrap / word-break are inherited, so one very
+     long word cannot push it out either). */
+  display: inline-block;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 3px 6px;
+  /* An inline-block counts its vertical padding in the line box, where the
+     inline chip this replaces did not. The negative margin takes it back out,
+     and the baseline alignment keeps the chip's text on the surrounding
+     text's baseline, so rows of chips sit exactly --aia-editor-line-height
+     apart, as plain text does. */
+  margin: -3px 0;
+  vertical-align: baseline;
+  /* Rounded rectangle, not a full capsule. */
+  border-radius: 6px;
+  background: var(--aia-completed-pill-bg, rgba(189, 189, 189, 0.105));
+  color: var(--aia-completed-pill-color, var(--aia-written-text-color, #fff));
+  font-size: var(--aia-pill-font-size, 14px);
+  font-weight: 400;
+  line-height: normal;
+  white-space: normal;
+  /* Tighten the tracking so the chip's horizontal padding doesn't make the
+     recognized phrase read wider than the same words as plain text. The exact
+     per-chip amount is set inline by the renderer (renderEditable); this is a
+     fallback for any chip the renderer didn't stamp. */
+  letter-spacing: var(--aia-completed-pill-tracking, -0.02em);
+  cursor: pointer;
+  /* Smooth hover fade. Neutralized by the data-animations="off" block, which
+     zeroes transition-duration on every descendant. */
+  transition: background-color 150ms ease;
+}
+
+/* Hover highlight — a slightly stronger fill so a pointed-at pill reads as
+   tappable. Declared between the base and editing rules so editing (a tapped
+   pill in re-edit) still wins. */
+:where(.magicx-aia-input) strong.magicx-aia-segment--completed:hover {
+  background: var(--aia-completed-pill-bg-active, rgba(189, 189, 189, 0.35));
+}
+
+/* A chip whose removal finds items when the search found none (custom_fields.blocking_filters).
+   Greyed out at half opacity. After the hover rule, so it stays greyed while pointed at. */
+:where(.magicx-aia-input) strong.magicx-aia-segment--blocking {
+  opacity: var(--aia-blocking-chip-opacity, 0.5);
+}
+
+/* The × of a greyed chip keeps its normal weight: its opacity multiplies with the chip's, so it is divided back out. */
+:where(.magicx-aia-input) strong.magicx-aia-segment--blocking span.magicx-aia-segment-remove {
+  opacity: calc(var(--aia-chip-remove-opacity, 0.32) / var(--aia-blocking-chip-opacity, 0.5));
+}
+
+@media (hover: hover) {
+  :where(.magicx-aia-input)
+    strong.magicx-aia-segment--blocking
+    span.magicx-aia-segment-remove:hover {
+    opacity: calc(
+      var(--aia-chip-remove-opacity-hover, 0.7) /
+      var(--aia-blocking-chip-opacity, 0.5)
+    );
+  }
+}
+
+/* The picked option's icon inside a completed chip (see `icon_svg` on
+   CompletedParamState). Inline-block, one em square and sat on the text
+   baseline; the chip is one inline-block, so the icon never ends a line
+   apart from its text. contentEditable is off on it (the renderer sets that) so it adds
+   no characters to the caret's plain text. */
+:where(.magicx-aia-input) span.magicx-aia-segment-icon {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 4px;
+  vertical-align: -0.125em;
+  pointer-events: none;
+  user-select: none;
+  /* Own compositing layer. The row (entrance) and the chip (promotion fade)
+     animate on a layer WebKit drops when the animation ends; content drawn at
+     a fractional x then re-rasterizes on a different sub-pixel, which crisp
+     SVG strokes show as a nudge to the right. A permanent layer keeps the
+     glyph's rasterization stable across that hand-off. */
+  will-change: transform;
+}
+
+:where(.magicx-aia-input) span.magicx-aia-segment-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The chip's remove "×" (`showChipRemove`). Deliberately quiet: a thin glyph
+   a little smaller than the text, at low opacity, that firms up on hover. Its
+   tap area is padded out past the glyph (a negative margin keeps the chip the
+   same width) so it is easy to hit without looking like a button. */
+:where(.magicx-aia-input) span.magicx-aia-segment-remove {
+  display: inline-block;
+  width: 0.62em;
+  height: 0.62em;
+  margin-left: 5px;
+  padding: 4px;
+  margin-top: -4px;
+  margin-bottom: -4px;
+  margin-right: -4px;
+  box-sizing: content-box;
+  vertical-align: -0.02em;
+  color: currentColor;
+  opacity: var(--aia-chip-remove-opacity, 0.32);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  /* Safari: the caret cannot be placed inside it. */
+  -webkit-user-modify: read-only;
+  transition: opacity 120ms ease;
+}
+
+/* Only where a pointer can hover: a touch would leave it stuck firmed up. */
+@media (hover: hover) {
+  :where(.magicx-aia-input) span.magicx-aia-segment-remove:hover {
+    opacity: var(--aia-chip-remove-opacity-hover, 0.7);
+  }
+}
+
+:where(.magicx-aia-input) span.magicx-aia-segment-remove svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+}
+
+/* By class: a page's `svg path { fill: … }` would beat the attribute-less path. */
+:where(.magicx-aia-input) span.magicx-aia-segment-remove svg path {
+  fill: none;
+  stroke: currentColor;
+}
+
+/* The picked option's picture: a small rounded tile inline before the chip
+   text, in place of the icon. It is an empty inline span whose left padding
+   is the tile's width and whose background is the picture (set inline as
+   --aia-chip-image by the renderer) over a placeholder fill — not an <img>,
+   which as an atomic inline would let the line break between it and the
+   chip's text. The tile's height is the chip's own content height, so it
+   never grows the input's line. The fill shows until the picture paints and
+   stays if it never does; contentEditable is off on it (the renderer sets
+   that) so it adds no characters to the caret's plain text. The picture is
+   `contain`ed, not `cover`ed, so a tall or wide one is shown whole. */
+:where(.magicx-aia-input) span.magicx-aia-segment-image {
+  display: inline;
+  padding-left: min(
+    var(--aia-chip-image-size, 1.25em),
+    var(--aia-chip-image-fit, var(--aia-chip-image-size, 1.25em))
+  );
+  margin-right: 5px;
+  border-radius: var(--aia-chip-image-radius, 4px);
+  background:
+    var(--aia-chip-image, none) center / contain no-repeat,
+    var(--aia-chip-image-bg, var(--aia-skeleton-bg, rgba(189, 189, 189, 0.083)));
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Once the picture has loaded the placeholder fill steps aside, so a picture
+   that doesn't fill the tile sits on the chip rather than on a grey box. The
+   renderer sets the attribute when the picture loads, and narrows the tile to
+   a tall picture's own width (--aia-chip-image-fit, capped by the size above)
+   so the radius rounds the picture itself. */
+:where(.magicx-aia-input) span.magicx-aia-segment-image[data-aia-image-loaded] {
+  background: var(--aia-chip-image, none) center / contain no-repeat;
+}
+
+/* Re-edit highlight — applied to the completed pill being re-edited (i.e. after
+   a tap). Reuses the exact hover fill so the highlight persists from tap until
+   an option is selected (ReEditManager clears the editing class on select). The
+   native caret is hidden so the fill is the only cue; cursor switches to text
+   since the pill is in text-replacement mode. Same specificity (0,1,1) as the
+   base/hover rules, declared last so it wins on a strong carrying both classes. */
+:where(.magicx-aia-input) strong.magicx-aia-segment--editing {
+  background: var(--aia-completed-pill-bg-active, rgba(189, 189, 189, 0.35));
+  caret-color: transparent;
+  cursor: text;
+}
+
+/* In re-edit mode the caret is parked just *before* the bold strong, which
+   means it sits in the parent .magicx-aia-input, not inside the strong, so the
+   rule above doesn't hide it. Use :has() to hide the caret on the whole
+   editor while any completed param is selected. */
+.magicx-aia-input:has(strong.magicx-aia-segment--editing) {
+  caret-color: transparent;
+}
+
+:where(.magicx-aia-input) strong.magicx-aia-segment--editing::selection {
+  background: transparent;
+  color: inherit;
+}
+:where(.magicx-aia-input) strong.magicx-aia-segment--editing::-moz-selection {
+  background: transparent;
+  color: inherit;
+}
+
+/* Placeholder via ::before so it doesn't enter the editable DOM. The text is
+   typed in one character at a time by renderEditable's typewriter (the
+   attribute holds the typed prefix); the only fade is the outgoing phrase
+   when the placeholder changes — its duration mirrors PLACEHOLDER_FADE_OUT_MS. */
+.magicx-aia-input[data-aia-empty="true"][data-placeholder]::before {
+  content: attr(data-placeholder);
+  color: var(--aia-color-text-muted, #c1c4cb);
+  opacity: 0.7;
+  pointer-events: none;
+  transition: opacity var(--aia-placeholder-fade, 120ms) ease-out;
+}
+
+/* The core updates state only at compositionend, so the editor still reads empty during IME composition.
+   Hide the placeholder beside the composing text. */
+.magicx-aia-input[data-aia-empty="true"][data-placeholder][data-aia-composing]::before {
+  content: none;
+}
+
+.magicx-aia-input[data-aia-placeholder-leaving]::before {
+  opacity: 0;
+}
+
+/* The empty box's hint (the lead word and the starting options, swapping
+   one at a time) is a sibling laid over the input; while it shows, the
+   input's own placeholder steps aside, and during IME composition the hint
+   steps aside for the composing text. */
+.magicx-aia-input[data-aia-empty="true"][data-placeholder][data-aia-hint]::before {
+  content: none;
+}
+
+[data-aia-hint-el]:has(+ .magicx-aia-input[data-aia-composing]) {
+  visibility: hidden;
+}
+
+/* Inline pill list container — a non-editable sibling of the editable that
+   flows immediately after it on the same line. The leading margin gives the
+   pills a visible gap from the typed text. */
+.magicx-aia-pill-list-container {
+  display: inline;
+  margin-left: 8px;
+}
+
+/* Hide the leading margin when there are no pills so an empty container
+   doesn't bias the cursor's resting position to the right. Also drop it when
+   the JS-side wrap detector has flagged the pill list as wrapped to its own
+   line — the 8px would render as a stray left indent at the start of the
+   wrapped line. */
+.magicx-aia-pill-list-container:empty,
+.magicx-aia-pill-list-container[data-aia-pill-wrapped] {
+  margin-left: 0;
+}
+
+/* --- Submit button --- */
+.magicx-aia-submit {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: var(--aia-submit-bg, var(--aia-color-text-default, #fff));
+  color: var(--aia-submit-color, var(--aia-color-bg-default, #000));
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition:
+    opacity 0.2s ease,
+    background-color 250ms ease,
+    transform 250ms ease;
+}
+
+/* Size and paint by class as well as by attribute. A presentation attribute
+   has no specificity, so a page's `svg { width: 100%; fill: currentColor }`
+   would otherwise resize the arrow and fill it solid — the consumer-isolation
+   reset in appearance.css leaves inline SVG alone (revert would strip those
+   attributes). A class rule outranks any type selector. */
+.magicx-aia-submit svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  /* The root draws nothing and the path pins its own stroke, but a page's
+     `svg { stroke: … }` would otherwise still land here; say none, as the
+     markup does. */
+  stroke: none;
+}
+.magicx-aia-submit svg path {
+  fill: none;
+  stroke: currentColor;
+}
+
+.magicx-aia-submit:hover {
+  opacity: 0.85;
+}
+
+/* Disabled (empty input) keeps the solid themed look by default — the disabled
+   tokens fall back to the enabled ones, so a consumer's themed color is never
+   washed out. Opt into a faded/dimmed rest state by setting
+   --aia-submit-bg-disabled / --aia-submit-color-disabled. */
+.magicx-aia-submit:disabled {
+  background: var(
+    --aia-submit-bg-disabled,
+    var(--aia-submit-bg, var(--aia-color-text-default, #fff))
+  );
+  color: var(
+    --aia-submit-color-disabled,
+    var(--aia-submit-color, var(--aia-color-bg-default, #000))
+  );
+  cursor: default;
+}
+
+/* Ready: the request is complete, so the button lifts slightly and takes its
+   ready color (--aia-submit-bg-ready, defaulting to the normal one). The state
+   sits in :where() so a theme's own `.x .magicx-aia-submit { background }`
+   still wins. */
+.magicx-aia-submit:where([data-aia-ready]:not(:disabled)) {
+  background: var(--aia-submit-bg-ready, var(--aia-submit-bg, var(--aia-color-text-default, #fff)));
+  transform: scale(1.08);
+}
+
+/* A submit in progress (Enter, this button, "See all results"): the arrow
+   gives way to the spinning arc the add-to-cart button shows, in the arrow's
+   colour, until the page the submit opens takes over. The button keeps its
+   size and stays enabled; a press is ignored. A slower turn under reduced
+   motion: it is the only sign the submit took. The state sits in :where(),
+   so a page's own rule on the attribute restyles or hides it. */
+.magicx-aia-submit:where([data-aia-submit-state="busy"]) svg {
+  display: none;
+}
+
+.magicx-aia-submit:where([data-aia-submit-state="busy"])::after {
+  content: "";
+  box-sizing: border-box;
+  width: var(--aia-spinner-size, 16px);
+  height: var(--aia-spinner-size, 16px);
+  border: var(--aia-spinner-width, 2px) solid var(--aia-submit-spinner-color, currentColor);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: magicx-aia-product-cart-spin 0.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .magicx-aia-submit:where([data-aia-submit-state="busy"])::after {
+    animation-duration: 2s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .magicx-aia-submit {
+    transition: none;
+  }
+}
+
+/* --- Dropdown (glassmorphism — matches the React build) --- */
+.magicx-aia-dropdown {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  /* Widest the panel gets; `none` lets it span the whole field. */
+  max-width: var(--aia-dropdown-max-width, 544px);
+  /* Gap between the input box and the dropdown. Tunable via --aia-dropdown-offset. */
+  margin-top: var(--aia-dropdown-offset, 13px);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  /* The left padding derives from --aia-content-inset-left, the token the
+     input wrapper reads for its own left padding. The option text and the
+     parameter label sit 10px inside this padding edge (the option's padding;
+     the pill bar's list wrapper carries the same 10px — see appearance.css),
+     and the product strip is inset to the same line, so the whole panel's
+     content starts exactly under the typed text. max() keeps the padding at
+     zero (never negative, which CSS would clamp anyway) for a token under
+     10px — the input wrapper floors the token at 10px to match. */
+  padding: 10px 8px 10px max(0px, calc(var(--aia-content-inset-left, 16px) - 10px));
+  overflow: hidden;
+  container-type: inline-size;
+  z-index: 10;
+  opacity: 0;
+  pointer-events: none;
+  /* Closed, the panel rests in place, transparent and softly blurred, so it
+     floats in as a dissolve rather than dropping down (the panel's dissolve
+     motion): out is 280ms on a soft ease back to opacity 0 and a 2px
+     blur. */
+  filter: blur(2px);
+  /* The 220ms beat before closing covers the gap between a keystroke that
+     filters every option away and the next response, so typing never blinks
+     the panel out and back. */
+  /* Closed, the panel keeps its full size (the floating box does not collapse
+     it), so pointer-events: none alone would still leave an invisible box
+     over the page: a descendant that sets pointer-events: auto (the pill row,
+     the scroll arrow) takes taps through it, and it stays in the tab order.
+     visibility: hidden once the fade has run removes it from hit testing and
+     focus; the 0s visibility transition waits out the beat and the fade
+     (220ms + 280ms), so the dissolve still plays. */
+  visibility: hidden;
+  transition:
+    opacity 280ms cubic-bezier(0.25, 0.1, 0.25, 1) 220ms,
+    filter 280ms cubic-bezier(0.25, 0.1, 0.25, 1) 220ms,
+    visibility 0s linear 500ms;
+  /* Solid surface is the default (matches the Figma components). Opt into the
+     frosted-glass look with data-aia-surface="glass". */
+  background: var(--aia-surface, #ffffff);
+  /* No stroke by default: the 1px border stays (transparent) so the
+     geometry does not move; set --aia-dropdown-border to draw one. */
+  border: 1px solid var(--aia-dropdown-border, transparent);
+  border-radius: 9px;
+  /* Flat by default; consumers can set --aia-dropdown-shadow for elevation. */
+  box-shadow: var(--aia-dropdown-shadow, none);
+}
+
+.magicx-aia-dropdown[data-aia-surface="glass"] {
+  background: transparent;
+  border-color: transparent;
+  box-shadow:
+    hsla(0, 0%, 100%, 1) -3.2px -3.2px 3.2px -3.2px inset,
+    hsla(0, 0%, 100%, 1) 6.4px 6.4px 1.6px -8px inset,
+    var(--aia-dropdown-bg, transparent) -6.4px 6.4px 1.6px -8px inset,
+    var(--aia-dropdown-bg, transparent) 6.4px -6.4px 1.6px -8px inset,
+    hsla(0, 0%, 100%, 0.15) -1.6px 0px 0px -1.6px inset,
+    hsla(0, 0%, 100%, 0.15) 0px -1.6px 0px -1.6px inset,
+    hsla(0, 0%, 100%, 0.3) 0px 1.6px 0px 0px inset,
+    hsla(0, 0%, 100%, 0.3) 1.6px 0px 0px 0px inset,
+    inset 0 0 30px 5px hsla(0, 0%, 0%, 0.05);
+  backdrop-filter: blur(30px);
+}
+
+/* Opening: the panel dissolves in where it sits — opacity and the 2px blur
+   resolve together over 320ms after a 40ms beat — while the option rows
+   cascade in on top of it. */
+.magicx-aia-dropdown--visible {
+  opacity: 1;
+  pointer-events: auto;
+  filter: none;
+  visibility: visible;
+  transition:
+    opacity 320ms cubic-bezier(0.25, 0.1, 0.25, 1) 40ms,
+    filter 320ms cubic-bezier(0.25, 0.1, 0.25, 1) 40ms,
+    visibility 0s;
+}
+
+/* --- Pill bar (inside dropdown) ---
+   The dropdown container owns the 10px/8px edge padding and the 8px section
+   gaps (matching Figma); the pill row itself adds none. The horizontal scroll
+   + fade live on the inner .magicx-aia-pill-scroll wrapper, NOT the bar: the
+   trailing skip button is the bar's other child, and a mask on the bar would
+   fade it out along with the overflowing pills it's meant to sit beside. */
+.magicx-aia-pill-bar {
+  padding: 0;
+  overflow: hidden;
+}
+
+.magicx-aia-pill-scroll {
+  display: inline-flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 48px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 48px), transparent 100%);
+}
+
+.magicx-aia-pill-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* --- Skip button (trailing edge of the pill bar) ---
+   Dismisses the active pill — same action as pressing → at the end of the
+   input. The auto inline-start margin pushes it to the bar's far edge, so it
+   reads top-right below the input and bottom-right when optionsPosition is
+   "above" (the stack reverses, taking the bar with it). Typography follows the
+   footer hint (same quiet chrome register), not the pills — it must read as an
+   escape hatch, not another parameter. */
+.magicx-aia-skip {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: auto;
+  flex-shrink: 0;
+  padding: 5px 8px;
+  border: none;
+  /* Matches the completed-param chip radius, so the hover fill reads as a
+     soft rectangle rather than a capsule. */
+  border-radius: 6px;
+  background: transparent;
+  font-family: inherit;
+  font-size: var(--aia-skip-font-size, 13.5px);
+  line-height: 18px;
+  color: var(--aia-skip-color, var(--aia-footer-hint-color, #505050));
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    color 150ms ease-out,
+    background-color 150ms ease-out,
+    opacity 160ms ease-out;
+}
+
+.magicx-aia-skip:hover {
+  color: var(--aia-skip-color-hover, var(--aia-pill-color, var(--aia-color-text-muted, #c1c4cb)));
+  /* Same fill as a highlighted option row (--aia-option-bg), so the hover
+     reads with the dropdown's own hover language and stays visible on both
+     mode surfaces. */
+  background: var(--aia-skip-hover-bg, var(--aia-option-bg, transparent));
+}
+
+/* Disabled while a request is in flight (and in the press window after a
+   pick, which always starts one): it fades out with the options and back in
+   when the response lands. */
+.magicx-aia-skip:disabled {
+  pointer-events: none;
+  cursor: default;
+  /* 0.01, never 0: iOS reads exactly 0 as hidden, and this button is
+     re-enabled in place, so a tap in flight would be cancelled. */
+  opacity: 0.01;
+}
+
+/* --- Fallback loading space (only when no cached options, or a picker) ---
+   Holds the panel's height while the first options load; draws nothing. */
+.magicx-aia-skeleton-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 7px 8px;
+  visibility: hidden;
+}
+
+.magicx-aia-skeleton-bar {
+  display: block;
+  height: 14px;
+}
+
+/* ===================================================================
+   Product strip — an opt-in section below the options grid.
+
+   Every colour resolves through the same --aia-* chain the options use.
+   Nothing here is allowed to say `color: inherit`: the dropdown paints a
+   background but never sets a `color`, so an inheriting node would pick up the
+   HOST PAGE's text colour and render black text on a dark panel. For the same
+   reason there is no `prefers-color-scheme` rule anywhere in this section —
+   the panel's darkness comes from --aia-surface, which is independent of the
+   OS setting.
+   =================================================================== */
+.magicx-aia-products {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  /* The option text sits 10px inside the dropdown's padding edge (the
+     option's own padding), so the section carries the same 10px and its
+     label lands on the option text's left edge — which the dropdown in turn
+     places under the typed text (--aia-content-inset-left). */
+  padding: 0 10px;
+  min-width: 0;
+}
+
+.magicx-aia-products-label {
+  font-family: inherit;
+  font-size: var(--aia-products-label-font-size, 11px);
+  font-weight: 500;
+  line-height: 18px;
+  letter-spacing: 0.02em;
+  color: var(
+    --aia-products-label-color,
+    var(--aia-option-color, var(--aia-color-text-muted, #c1c4cb))
+  );
+}
+
+/* The scroll container. Horizontal overflow is confined here — the dropdown
+   itself is `overflow: hidden`, so the page can never gain a sideways
+   scrollbar no matter how many cards there are. `overscroll-behavior-x` stops
+   a trackpad fling at either end from chaining out to the page. */
+.magicx-aia-products-row {
+  display: flex;
+  gap: var(--aia-product-gap, 8px);
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  padding-bottom: 2px;
+  /* Pull the row out by the card's own 6px padding so the first card's
+     image tile — not its hover fill — starts on the label's left edge, the
+     same way the option's highlight fill hangs outside its text. */
+  margin-inline: -6px;
+  /* Hide the scrollbar chrome across all three engines while leaving the box
+     scrollable by trackpad, touch and keyboard. A mouse wheel is vertical and
+     would otherwise have no way through a row with no scrollbar to grab, so
+     dom/productRowWheel.ts turns a wheel over the row into sideways travel.
+     Firefox + the old Edge property first, WebKit/Blink via the pseudo-element
+     below. */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.magicx-aia-products-row::-webkit-scrollbar {
+  display: none;
+}
+
+/* Card. Fixed width so the row is a predictable set of columns; the body
+   column below stretches to fill whatever height the tallest card needs. */
+.magicx-aia-product {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: var(--aia-product-card-width, 116px);
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--aia-product-bg, transparent);
+  /* Explicit, never inherited — see the section header. */
+  color: var(--aia-option-color, var(--aia-color-text-muted, #c1c4cb));
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+  /* The sold-out badge is positioned against the card. */
+  position: relative;
+}
+
+.magicx-aia-product:hover {
+  background: var(--aia-product-bg-active, var(--aia-option-bg, transparent));
+}
+
+/* Focus is the only cue a keyboard user gets, so it is a real ring rather than
+   a background change. Drawn INSIDE the card (negative offset): the row is a
+   scroll container with clipped overflow, so an outset ring is cut off on the
+   first and last cards and on every card's top and bottom edge. */
+.magicx-aia-product:focus-visible {
+  outline: 2px solid var(--aia-product-focus-ring, var(--aia-option-color-selected, currentColor));
+  outline-offset: -2px;
+}
+
+/* Square media tile. aspect-ratio (not a fixed height) keeps it square at any
+   --aia-product-card-width a consumer sets. The fill is the placeholder: it
+   shows across the whole tile until the photo paints (a photo's size isn't
+   known before it loads), and behind both fallback tiles. */
+.magicx-aia-product-media {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--aia-product-media-bg, var(--aia-skeleton-bg, rgba(189, 189, 189, 0.25)));
+}
+
+/* Once the photo has loaded the placeholder steps aside: a contained photo
+   that doesn't fill the tile sits on the panel's own background rather than
+   on a grey box. The renderer sets the attribute from the photo's `load`
+   event. */
+.magicx-aia-product-media[data-aia-image-loaded] {
+  background: transparent;
+}
+
+/* `contain`, not `cover`: catalog photos come in any aspect ratio, and a
+   square crop cuts the top and bottom off a tall one (a gallon jug). The
+   picture fills the tile's height and takes only the width its ratio needs,
+   centred, so a tall picture's box is the picture itself and its own corner
+   radius rounds it. A wide one is clamped to the tile's width and contained
+   inside it; a square one fills the tile. */
+.magicx-aia-product-image {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: 100%;
+  margin: 0 auto;
+  border-radius: var(--aia-product-image-radius, 8px);
+  object-fit: contain;
+}
+
+/* Placeholder tile for a product with no image — a storefront pictogram on
+   the same media fill, so a card without art reads as "no photo" instead of
+   broken. The pictogram is inlined as a data URI so the placeholder needs no
+   network and no asset pipeline; --aia-product-placeholder-image swaps it. */
+.magicx-aia-product-media:where([data-aia-product-initial]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--aia-product-title-color, var(--aia-option-color-selected, currentColor));
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.magicx-aia-product-media[data-aia-product-placeholder]::after {
+  content: "";
+  position: absolute;
+  inset: 22%;
+  background:
+    var(
+      --aia-product-placeholder-image,
+      url("data:image/svg+xml,%3Csvg viewBox='0 -0.5 32 32' fill-rule='evenodd' xmlns='http://www.w3.org/2000/svg'%3E%3Cg transform='matrix(1,0,0,1,-384,-144)'%3E%3Cg transform='matrix(0.875,0,0,0.875,90.25,19.125)'%3E%3Cpath d='M340.924,147.74C341.224,146.789 342.107,146.143 343.104,146.143C347.705,146.143 360.491,146.143 364.985,146.143C365.965,146.143 366.836,146.768 367.15,147.697C368.119,150.386 370,155.73 370,157C370,159.208 368.208,161 366,161C363.792,161 362,159.208 362,157C362,159.208 360.208,161 358,161C355.792,161 354,159.208 354,157C354,159.208 352.208,161 350,161C347.792,161 346,159.208 346,157C346,159.208 344.208,161 342,161C340.53,161 339.244,160.205 338.549,159.022C338.057,158.185 337.944,157.179 338.236,156.254C338.787,154.507 340.172,150.121 340.924,147.74Z' fill='%2390e0ef'%3E%3C/path%3E%3C/g%3E%3Cg transform='matrix(1,0,0,1.32454,48,-56.1457)'%3E%3Cpath d='M341.026,160.675C341.026,160.675 341.01,168.196 341.003,171.488C341.002,171.889 341.213,172.273 341.588,172.557C341.963,172.841 342.472,173 343.003,173C347.188,173 356.817,173 361,173C361.53,173 362.039,172.841 362.414,172.558C362.789,172.275 363,171.891 363,171.49C363,168.2 363,160.675 363,160.675' fill='%2390e0ef'%3E%3C/path%3E%3C/g%3E%3Cg transform='matrix(1,0,0,1,48,0)'%3E%3Cpath d='M355,168C355,166.895 354.105,166 353,166C352.356,166 351.644,166 351,166C349.895,166 349,166.895 349,168C349,170.069 349,173 349,173L355,173L355,168Z' fill='%2390e0ef'%3E%3C/path%3E%3C/g%3E%3Cg transform='matrix(1.11111,0,0,1.11111,-47.2678,-87.5361)'%3E%3Ccircle cx='411.5' cy='213.5' r='4.5' fill='%2390e0ef'%3E%3C/circle%3E%3C/g%3E%3Cpath d='M405.529,146C406.628,144.773 408.225,144 410,144C413.311,144 416,146.689 416,150C416,151.549 415.412,152.962 414.446,154.027C414.775,155.15 415,156.076 415,156.5C415,158.459 413.746,160.127 411.998,160.744L411.998,171C411.998,171.796 411.682,172.559 411.119,173.121C410.557,173.684 409.794,174 408.998,174L391.002,174C390.205,174 389.441,173.683 388.879,173.119C388.316,172.555 388,171.79 388.002,170.994L388.024,160.752C387.007,160.399 386.155,159.691 385.618,158.776L385.618,158.776C385.044,157.799 384.912,156.626 385.253,155.546L387.605,148.097C387.999,146.849 389.157,146 390.466,146L405.529,146ZM409.998,160.972C408.79,160.838 407.726,160.225 407,159.327C406.175,160.347 404.913,161 403.5,161C402.087,161 400.825,160.347 400,159.327C399.175,160.347 397.913,161 396.5,161C395.087,161 393.825,160.347 393,159.327C392.278,160.219 391.222,160.831 390.023,160.97L390.002,170.998C390.002,171.263 390.107,171.518 390.294,171.706C390.482,171.894 390.736,172 391.002,172L396,172L396,168C396,166.343 397.343,165 399,165L401,165C402.657,165 404,166.343 404,168L404,172L408.998,172C409.263,172 409.517,171.895 409.705,171.707C409.893,171.52 409.998,171.265 409.998,171L409.998,160.972ZM402,172L398,172L398,168C398,167.448 398.448,167 399,167C399,167 401,167 401,167C401.552,167 402,167.448 402,168L402,172ZM404.342,148L390.466,148C390.03,148 389.644,148.283 389.512,148.699L387.16,156.148C386.99,156.688 387.056,157.275 387.342,157.763C387.777,158.503 388.581,159 389.5,159C390.88,159 392,157.88 392,156.5C392,155.003 394,155.003 394,156.5C394,157.88 395.12,159 396.5,159C397.88,159 399,157.88 399,156.5C399,155.004 401,155.004 401,156.5C401,157.88 402.12,159 403.5,159C404.88,159 406,157.88 406,156.5C406,154.986 408,154.986 408,156.5C408,157.88 409.12,159 410.5,159C411.88,159 413,157.88 413,156.5C413,156.259 412.917,155.843 412.779,155.318C411.948,155.753 411.003,156 410,156C406.689,156 404,153.311 404,150C404,149.299 404.12,148.626 404.342,148ZM410,146C412.208,146 414,147.792 414,150C414,152.208 412.208,154 410,154C407.792,154 406,152.208 406,150C406,147.792 407.792,146 410,146ZM407.543,151.207L408.546,152.21C408.733,152.397 408.988,152.503 409.253,152.503C409.519,152.503 409.773,152.397 409.961,152.209L412.458,149.706C412.848,149.316 412.847,148.682 412.456,148.292C412.066,147.902 411.432,147.903 411.042,148.294L409.252,150.088C409.252,150.088 408.957,149.793 408.957,149.793C408.567,149.403 407.933,149.403 407.543,149.793C407.153,150.183 407.153,150.817 407.543,151.207Z' fill='%231990a7'%3E%3C/path%3E%3C/g%3E%3C/svg%3E")
+    )
+    center / contain no-repeat;
+}
+
+/* The text column. Only the title is guaranteed; vendor and price render no
+   element at all when absent, so the gap can't reserve space for a missing
+   line. */
+.magicx-aia-product-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.magicx-aia-product-vendor {
+  font-family: inherit;
+  font-size: var(--aia-product-vendor-font-size, 10px);
+  line-height: 14px;
+  color: var(
+    --aia-product-vendor-color,
+    var(--aia-option-color, var(--aia-color-text-muted, #c1c4cb))
+  );
+  opacity: 0.8;
+  /* Vendor names are frequently long — one line, clipped. */
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.magicx-aia-product-title {
+  font-family: inherit;
+  font-size: var(--aia-product-title-font-size, 12px);
+  font-weight: 400;
+  line-height: 16px;
+  /* The card's most prominent text uses the same token the *highlighted*
+     option text does, so it stays legible on any --aia-surface a consumer
+     sets — light or dark — without a second theming control. */
+  color: var(
+    --aia-product-title-color,
+    var(--aia-option-color-selected, var(--aia-color-text-default, #fff))
+  );
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.magicx-aia-product-price {
+  font-family: inherit;
+  font-size: var(--aia-product-price-font-size, 11px);
+  font-weight: 500;
+  line-height: 15px;
+  color: var(
+    --aia-product-price-color,
+    var(--aia-option-color-selected, var(--aia-color-text-default, #fff))
+  );
+  /* The price and the struck price are two items on one line that wrap as
+     whole figures: a long pair drops the struck price to the next line rather
+     than running past the card's edge. */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 4px;
+}
+
+/* The price before a markdown, struck through after the price, on the same
+   line when both fit. It inherits the price's size and takes its colour dimmed, so it reads
+   as secondary on any surface without a second theming control. */
+.magicx-aia-product-compare-at {
+  font-weight: 400;
+  color: var(--aia-product-compare-at-color, currentColor);
+  opacity: var(--aia-product-compare-at-opacity, 0.6);
+}
+
+/* Sold-out badge. It sits last in the text column, so the card's accessible
+   name ends with it, and is lifted over the image's top-left corner: card
+   padding (6px) plus the same again. A light chip with dark, tracked capitals
+   reads on any photo, light or dark, and on either panel surface. */
+.magicx-aia-product-badge {
+  position: absolute;
+  top: var(--aia-product-badge-inset, 12px);
+  left: var(--aia-product-badge-inset, 12px);
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: var(--aia-product-badge-bg, rgba(255, 255, 255, 0.94));
+  color: var(--aia-product-badge-color, #1f2328);
+  /* A hairline ring keeps the chip's edge on a pale image or a light panel. */
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.08),
+    0 1px 2px rgba(0, 0, 0, 0.18);
+  font-family: inherit;
+  font-size: var(--aia-product-badge-font-size, 9px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Add-to-cart button (`onProductAddToCart`). A child of the card, lifted
+   over the bottom right corner of the square media tile: the tile starts
+   below the card's 6px padding and is the card's width less both paddings
+   wide, so its bottom edge is the card width less 6px down, and the button
+   sits 6px inside that corner — the photo's own corner once its fill is known (below). A light disc with a dark glyph, like the
+   sold-out chip, reads on any photo; a store's accent goes in through the
+   tokens. */
+.magicx-aia-product-cart {
+  position: absolute;
+  /* The tile's corner moved in by the margin a photo leaves when it doesn't
+     fill the square (--aia-product-photo-fill-x / -y, set on the card when
+     the photo loads; 1, the tile's own corner, until then). */
+  top: calc(
+    var(--aia-product-card-width, 116px) -
+    12px -
+    var(--aia-product-cart-size, 28px) -
+    (var(--aia-product-card-width, 116px) - 12px) *
+    (1 - var(--aia-product-photo-fill-y, 1)) /
+    2
+  );
+  right: calc(
+    12px +
+    (var(--aia-product-card-width, 116px) - 12px) *
+    (1 - var(--aia-product-photo-fill-x, 1)) /
+    2
+  );
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--aia-product-cart-size, 28px);
+  height: var(--aia-product-cart-size, 28px);
+  border-radius: 999px;
+  background: var(--aia-product-cart-bg, rgba(255, 255, 255, 0.94));
+  color: var(--aia-product-cart-color, #1f2328);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.08),
+    0 1px 3px rgba(0, 0, 0, 0.22);
+  cursor: pointer;
+  transition:
+    transform 150ms ease,
+    opacity 150ms ease;
+}
+
+.magicx-aia-product-cart:hover {
+  transform: scale(1.08);
+}
+
+.magicx-aia-product-cart:focus-visible {
+  outline: 2px solid var(--aia-product-focus-ring, var(--aia-option-color-selected, currentColor));
+  outline-offset: 2px;
+}
+
+.magicx-aia-product-cart svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The glyph's shapes carry no paint attributes of their own, so a page's
+   `path { … }` / `circle { … }` would beat what they inherit from the svg;
+   pin it by class, like the submit arrow's. */
+.magicx-aia-product-cart svg path {
+  fill: none;
+  stroke: currentColor;
+}
+
+.magicx-aia-product-cart svg circle {
+  fill: none;
+  stroke: currentColor;
+}
+
+.magicx-aia-product-cart-check {
+  display: none;
+}
+
+/* While the integration's promise is in flight the button ignores presses
+   and shows a spinner (below) — the only cue: the pointer stays as it is.
+   Once it resolves the cart turns into a check, which stays. */
+.magicx-aia-product-cart[data-aia-cart-state="added"] .magicx-aia-product-cart-glyph {
+  display: none;
+}
+
+.magicx-aia-product-cart[data-aia-cart-state="added"] .magicx-aia-product-cart-check {
+  display: inline;
+}
+
+/* While the add is in flight the cart gives way to a spinning arc. A slower
+   turn under reduced motion: it is the only sign the press took. */
+.magicx-aia-product-cart-spinner {
+  display: none;
+}
+
+.magicx-aia-product-cart[data-aia-cart-state="adding"] .magicx-aia-product-cart-glyph {
+  display: none;
+}
+
+.magicx-aia-product-cart[data-aia-cart-state="adding"] .magicx-aia-product-cart-spinner {
+  display: inline;
+}
+
+.magicx-aia-product-cart[data-aia-cart-state="adding"] svg {
+  animation: magicx-aia-product-cart-spin 0.8s linear infinite;
+}
+
+@keyframes magicx-aia-product-cart-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .magicx-aia-product-cart[data-aia-cart-state="adding"] svg {
+    animation-duration: 2s;
+  }
+}
+
+/* A selection in progress (`onProductSelect` ran, its page has not taken
+   over): the add-to-cart button's disc and spinning arc sit on the middle of
+   the tapped card's picture. The disc is the arc's own fill and spread, so
+   the turn moves only the arc, and nothing in the card changes size. A slower
+   turn under reduced motion: it is the only sign the tap took. The state
+   sits in :where(), so a page's own rule on the attribute restyles or hides
+   it. */
+.magicx-aia-product:where([data-aia-product-state="busy"]) .magicx-aia-product-media::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  margin: calc(var(--aia-spinner-size, 16px) / -2) 0 0 calc(var(--aia-spinner-size, 16px) / -2);
+  box-sizing: border-box;
+  width: var(--aia-spinner-size, 16px);
+  height: var(--aia-spinner-size, 16px);
+  border: var(--aia-spinner-width, 2px) solid
+    var(--aia-product-spinner-color, var(--aia-product-cart-color, #1f2328));
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: magicx-aia-product-cart-spin 0.8s linear infinite;
+  background: var(--aia-product-spinner-bg, var(--aia-product-cart-bg, rgba(255, 255, 255, 0.94)));
+  box-shadow:
+    0 0 0 6px var(--aia-product-spinner-bg, var(--aia-product-cart-bg, rgba(255, 255, 255, 0.94))),
+    0 0 0 7px rgba(0, 0, 0, 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .magicx-aia-product:where([data-aia-product-state="busy"]) .magicx-aia-product-media::before {
+    animation-duration: 2s;
+  }
+}
+
+/* A sold-out product's image steps back, so the badge is not the only cue.
+   Desaturated rather than faded: opacity lets the panel show through, which
+   muddies a photo on a dark surface. */
+.magicx-aia-product[data-aia-product-sold-out] .magicx-aia-product-image {
+  filter: grayscale(0.55);
+}
+
+/* --- List layout (`productsLayout: "list"`) ---
+   The same cards stacked as full-width rows — thumbnail on the left, text on
+   the right — for results that read as a list (courses, listings, documents)
+   rather than a shelf. The column scrolls vertically inside its own cap
+   instead of sideways; the dropdown's `overflow: hidden` still contains it
+   and the hidden scrollbar chrome above carries over. Appended after the row
+   rules on purpose: the parity test finds each base rule by its first
+   occurrence, and these selectors contain the base selectors. */
+.magicx-aia-products[data-aia-products-layout="list"] .magicx-aia-products-row {
+  flex-direction: column;
+  gap: var(--aia-product-list-gap, 2px);
+  max-height: var(--aia-product-list-max-height, 320px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+.magicx-aia-products[data-aia-products-layout="list"] .magicx-aia-product {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  width: auto;
+  padding: 6px 8px;
+}
+
+/* A fixed square thumbnail: width and height together, so the row's height
+   is the tile's, not the card width's. */
+.magicx-aia-products[data-aia-products-layout="list"] .magicx-aia-product-media {
+  flex: 0 0 auto;
+  width: var(--aia-product-list-media-size, 44px);
+  height: var(--aia-product-list-media-size, 44px);
+}
+
+.magicx-aia-products[data-aia-products-layout="list"] .magicx-aia-product-body {
+  flex: 1 1 auto;
+}
+
+/* In a list the badge is a banner across the bottom of the thumbnail. The
+   thumbnail is centred in the card and the card's top and bottom padding
+   match, so its bottom edge is half a thumbnail below the card's centre; its
+   left edge is the card's 8px inline padding. */
+.magicx-aia-products[data-aia-products-layout="list"] .magicx-aia-product-badge {
+  top: calc(50% + var(--aia-product-list-media-size, 44px) / 2);
+  left: 8px;
+  width: var(--aia-product-list-media-size, 44px);
+  transform: translateY(-100%);
+  padding: 2px 0;
+  border-radius: 0 0 8px 8px;
+  /* A dark scrim rather than the light chip: a light banner at a tile's edge
+     merges with a light panel and reads as a cropped photo. */
+  background: var(--aia-product-badge-list-bg, rgba(17, 17, 17, 0.72));
+  color: var(--aia-product-badge-list-color, #fff);
+  box-shadow: none;
+  font-size: var(--aia-product-badge-list-font-size, 7px);
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+
+/* In a list the button rides the row's right end, centred, and the text
+   column stops short of it. */
+.magicx-aia-products[data-aia-products-layout="list"] .magicx-aia-product-cart {
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+}
+
+.magicx-aia-products[data-aia-products-layout="list"] .magicx-aia-product-cart:hover {
+  transform: translateY(-50%) scale(1.08);
+}
+
+.magicx-aia-products[data-aia-products-layout="list"]
+  .magicx-aia-product[data-aia-product-has-cart] {
+  padding-right: calc(var(--aia-product-cart-size, 28px) + 16px);
+}
+
+/* --- "More below" scroll arrow (see render/scrollArrow.ts) ---
+   A bare down chevron at the bottom-centre of the option list, shown while
+   there is more to scroll to — no disc, border or shadow around it. It rests
+   just above the grid's reserved band, or — when a product strip follows the
+   grid — centred on the strip's "Items" label row, off the last option row
+   (--aia-scroll-arrow-bottom is measured and set inline by the controller so
+   it tracks the layout). It never travels with the scroll: the controller toggles
+   data-aia-visible and the only thing that transitions is opacity — a slow,
+   even second in and the same second out. Its one motion is an idle bob, a few
+   pixels up and back over a couple of seconds, running all the time so a fade
+   never restarts it mid-stroke. z-index 4 puts it over the option rows and the
+   footer (z-index 3), whose opaque fade plate would otherwise bury it.
+   Declarations mirror React's .scrollArrow and Angular's copy — change all
+   three in the same commit. */
+.magicx-aia-scroll-arrow {
+  position: absolute;
+  left: 50%;
+  bottom: var(--aia-scroll-arrow-bottom, 8px);
+  /* Above the footer (z-index 3): its fade plate is opaque on desktop and
+     would otherwise bury the chevron, which sits half over it by design. */
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: 0 0 0 -16px;
+  padding: 0;
+  /* Just the chevron: the 32px box is the hit target, nothing is drawn on it. */
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(
+    --aia-scroll-arrow-color,
+    var(--aia-option-color, var(--aia-color-text-muted, #c1c4cb))
+  );
+  box-shadow: none;
+  cursor: pointer;
+  pointer-events: none;
+  /* Hidden: transparent, in place. Only opacity ever transitions, so the
+     chevron cannot travel. One second each way — SCROLL_ARROW_FADE_MS in
+     scrollArrow.ts documents this number; change both together. */
+  opacity: 0;
+  transition: opacity 1000ms cubic-bezier(0.4, 0, 0.2, 1);
+  /* The idle bob: 3px up and back, eased both ways, always running. */
+  animation: magicx-aia-scroll-arrow-bob 2600ms ease-in-out infinite;
+}
+
+@keyframes magicx-aia-scroll-arrow-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.magicx-aia-scroll-arrow[data-aia-visible] {
+  pointer-events: auto;
+  opacity: 1;
+}
+
+/* Visible but not yet armed: the arrow is disabled for the length of its
+   fade-in (scrollArrow.ts — a native button appearing clickable cancels an
+   iOS tap in flight). No pointer cursor over a button that takes no click. */
+.magicx-aia-scroll-arrow:disabled {
+  cursor: default;
+}
+
+/* The chevron's size and paint by class — see .magicx-aia-submit svg. */
+.magicx-aia-scroll-arrow svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+}
+.magicx-aia-scroll-arrow svg path {
+  fill: none;
+  stroke: currentColor;
+}
+
+.magicx-aia-scroll-arrow:hover {
+  color: var(
+    --aia-scroll-arrow-color-hover,
+    var(--aia-option-color-selected, var(--aia-color-text-default, #fff))
+  );
+}
+
+/* --- See all results (opt-in: `seeAllResults`) ---
+   A button under the products that submits the query: near-black in light
+   mode, the confirm gray in dark (appearance.css sets both). It is the same
+   box as the multi-select Done above it: the panel's full width and the same
+   12px corners, so the two read as one pair. */
+.magicx-aia-see-all-row {
+  padding: 4px 0 0;
+}
+
+.magicx-aia-see-all {
+  display: block;
+  width: 100%;
+  min-height: var(--aia-see-all-height, 48px);
+  padding: 0 16px;
+  border: none;
+  border-radius: var(--aia-see-all-radius, 12px);
+  background: var(--aia-see-all-bg, #2b2b2b);
+  color: var(--aia-see-all-color, #ffffff);
+  font-family: inherit;
+  font-size: var(--aia-see-all-font-size, 16px);
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 150ms ease-out;
+}
+
+.magicx-aia-see-all:hover {
+  background: var(--aia-see-all-bg-hover, #3d3d3d);
+}
+
+/* A submit in progress: the add-to-cart button's spinning arc turns beside
+   the label, in the label's colour, until the page the submit opens takes
+   over. Its margins cancel its width and its height at any
+   --aia-spinner-size, so it takes no room in the line: the label stays where
+   it was and the button keeps its size. A slower turn under reduced motion. The state sits
+   in :where(), so a page's own rule on the attribute restyles or hides it. */
+.magicx-aia-see-all:where([data-aia-see-all-state="busy"])::after {
+  content: "";
+  display: inline-block;
+  margin: calc(var(--aia-spinner-size, 16px) / -2) calc(-8px - var(--aia-spinner-size, 16px))
+    calc(var(--aia-spinner-size, 16px) / -2) 8px;
+  vertical-align: middle;
+  box-sizing: border-box;
+  width: var(--aia-spinner-size, 16px);
+  height: var(--aia-spinner-size, 16px);
+  border: var(--aia-spinner-width, 2px) solid var(--aia-see-all-spinner-color, currentColor);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: magicx-aia-product-cart-spin 0.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .magicx-aia-see-all:where([data-aia-see-all-state="busy"])::after {
+    animation-duration: 2s;
+  }
+}
+
+/* --- Footer (keyboard hint + AI-Autocomplete branding) ---
+   The footer insets its own 8px horizontally so it stays clear of the
+   dropdown's rounded edges. The top inset (--aia-footer-gap) adds breathing
+   room above the hint/branding row so the footer doesn't butt against the last
+   option row — additive to the dropdown's 8px section gap. */
+.magicx-aia-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  /* No right inset: the brand pill's own padding (below) supplies it, so the
+     badge sits as far from the right edge as it does from the bottom — 12px
+     both ways (dropdown padding 10 + pill 2 down, dropdown padding 8 + pill 4
+     across). */
+  padding: var(--aia-footer-gap, 12px) 0 0 8px;
+  /* The fade itself lives in appearance.css, on the footer's background.
+     Paints above the rows it covers: option content sits at z-index 2 (see
+     .magicx-aia-option-content) in this same stacking context, so anything
+     lower would end up *behind* the rows. */
+  position: relative;
+  z-index: 3;
+  /* Sitting on top of the list would otherwise swallow clicks and hovers on
+     the rows scrolling under it — only the branding link needs to be hit. */
+  pointer-events: none;
+}
+
+/* The hint / branding row is at least --aia-footer-row-height tall, the
+   height the footer band under the options grid reserves for it
+   (appearance.css). The badge is normally the row's tallest item and holds it
+   there; without it — a consumer hiding the brand link, or a phone, where the
+   keyboard hint is hidden too — the row shrank to the hint's 22px or to
+   nothing, the footer's plate stopped short of the band and the rows scrolling
+   under it showed below the footer (on a phone, the grid ran past the
+   dropdown's bottom edge). The product strip zeroes the band and this floor
+   with it (--aia-footer-row-min-height, appearance.css). */
+.magicx-aia-footer-row {
+  min-height: var(--aia-footer-row-min-height, var(--aia-footer-row-height, 23px));
+}
+
+.magicx-aia-footer-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 22px;
+  padding: 2px 6px;
+  border: 0.5px solid var(--aia-footer-hint-color, #505050);
+  border-radius: 5px;
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 18px;
+  color: var(--aia-footer-hint-color, #505050);
+}
+
+.magicx-aia-footer-hint {
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 18px;
+  color: var(--aia-footer-hint-color, #505050);
+}
+
+.magicx-aia-footer-hint-group,
+.magicx-aia-footer-brand-link {
+  /* Re-enabled over the footer's `pointer-events: none`: both groups are
+     visible chips sitting on the scroll band, so a click on one must land on
+     the chip rather than falling through to the option row behind it. */
+  pointer-events: auto;
+}
+
+.magicx-aia-footer-brand-link {
+  text-decoration: none;
+  cursor: pointer;
+  transition: opacity 150ms ease-out;
+}
+
+/* The two content groups carry a solid surface fill so the keyboard hint and
+   the AI-Autocomplete badge stay fully legible over whatever option row is
+   scrolling behind the footer. The inline padding keeps the fill from hugging
+   the glyphs. --aia-footer-chip-bg resolves to `transparent` on the glass
+   surface, where there's no solid color to fill with. */
+.magicx-aia-footer-hint-group,
+.magicx-aia-footer-brand-link {
+  /* Mixed here rather than declared on the container: a custom property
+     substitutes var() on the element its declaration applies to, so a mix
+     computed upstream would freeze the *theme's* surface and miss a
+     dropdown-level --aia-surface retint. Computed on the footer, it picks up
+     whichever ancestor set the surface. --aia-footer-chip-bg stays the
+     override hook — consumers set it, and the glass surface zeroes it. */
+  background: var(
+    --aia-footer-chip-bg,
+    color-mix(in srgb, var(--aia-surface, #ffffff) 65%, transparent)
+  );
+  padding-inline: 4px;
+  border-radius: 6px;
+}
+
+/* The brand sits at the right edge where option rows scroll under the fade, so
+   "AI" was getting clipped / washed out. Give the whole brand its own opaque,
+   fully-rounded surface pill so it always reads clearly over the fade. Declared
+   after the shared hint/brand chip rule so it wins. */
+.magicx-aia-footer-brand-link {
+  background: var(--aia-footer-brand-pill-bg, var(--aia-surface, #ffffff));
+  border-radius: 999px;
+  padding: 2px 4px;
+  gap: 4px;
+}
+
+.magicx-aia-footer-brand-link:hover {
+  opacity: 0.7;
+}
+
+.magicx-aia-footer-brand {
+  font-family: inherit;
+  font-size: 10px;
+  line-height: 18px;
+  color: var(--aia-footer-brand-color, #b0b0b0);
+}
+
+.magicx-aia-footer-badge {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  height: var(--aia-footer-row-height, 23px);
+  padding: 2.5px 5.5px;
+  border: 0.5px solid var(--aia-footer-badge-border, rgba(189, 189, 189, 0.51));
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 10px;
+  line-height: 18px;
+  color: var(--aia-footer-brand-color, #b0b0b0);
+}
+
+/* Mobile footer variant (Figma "Mobile"): on phone-width viewports drop the
+   keyboard hint ("tab to select" is meaningless on touch), leaving only the
+   AI-Autocomplete brand pinned to the right. */
+@media (max-width: 768px) {
+  .magicx-aia-footer-hint-group {
+    display: none;
+  }
+  .magicx-aia-footer-row {
+    justify-content: flex-end;
+  }
+}
+
+/* --- Loading: the previous options fade out ---
+   While a request is in flight the core keeps the previous options on screen
+   (data-aia-loading) and they fade to nothing over 160ms, the motion spec's
+   leave, with no grey skeleton. They keep their layout, so the panel holds
+   its size until the response's options play their entrance. The content's
+   own entrance stays off, so a rebuilt row never fades back in. */
+.magicx-aia-option[data-aia-loading] {
+  cursor: default;
+  pointer-events: none;
+  animation: magicx-aia-loading-out 160ms ease-in forwards;
+}
+
+.magicx-aia-option[data-aia-loading] .magicx-aia-option-content {
+  animation: none;
+}
+
+/* The rest of the panel leaves and returns with the options: the product
+   results, "See all results" and the multi-select Done fade out on the same
+   160ms while a request loads, and fade back when it lands, so a step change
+   never leaves them standing at full strength over rows that are gone. The
+   leaving ghost is a frozen copy and takes no part. */
+.magicx-aia-dropdown[data-aia-loading] > .aia-stack > .magicx-aia-products,
+.magicx-aia-dropdown[data-aia-loading] > .aia-stack > [data-aia-see-all],
+.magicx-aia-dropdown[data-aia-loading] > .aia-stack > [data-aia-multi-actions] {
+  pointer-events: none;
+  animation: magicx-aia-loading-out 160ms ease-in forwards;
+}
+
+.magicx-aia-dropdown:not([data-aia-loading]) > .aia-stack > .magicx-aia-products,
+.magicx-aia-dropdown:not([data-aia-loading]) > .aia-stack > [data-aia-see-all],
+.magicx-aia-dropdown:not([data-aia-loading]) > .aia-stack > [data-aia-multi-actions] {
+  animation: magicx-aia-fadeIn 160ms ease-out;
+}
+
+/* Ends a hair above zero, like magicx-aia-fadeIn starts: a pill kept by key
+   is re-enabled in place, and iOS cancels a tap on an element leaving 0. */
+@keyframes magicx-aia-loading-out {
+  to {
+    opacity: 0.01;
+  }
+}
+
+.magicx-aia-option-tag {
+  font-size: 11px;
+  margin-left: 6px;
+  opacity: 0.5;
+}
+
+/* The parameter an option is a value of, under its text ("Flavor", "Subcategory"):
+   muted and smaller, so options that read alike are told apart. Block inside the
+   text box, so a hanging indent never moves it. */
+.magicx-aia-option-parameter {
+  display: block;
+  font-size: var(--aia-option-parameter-font-size, 12px);
+  font-weight: 400;
+  line-height: 16px;
+  text-indent: 0;
+  color: var(--aia-option-parameter-color, inherit);
+  opacity: var(--aia-option-parameter-opacity, 0.6);
+}
+
+/* The part of a completion the typed text matches, in the Smart Suggestion accent. */
+.magicx-aia-option-match {
+  color: var(--aia-smart-suggestion-accent, #b84549);
+  font-weight: 600;
+}
+
+/* A half-built syllable at the end of the match (an IME has typed 녀 of 년):
+   the same accent, drawn fainter, since part of one glyph can not be colored. */
+.magicx-aia-option-match:where([data-aia-match-partial]) {
+  opacity: var(--aia-option-match-partial-opacity, 0.45);
+}
+
+/* Server-provided option icon (`icon_svg` on the option): a box exactly one
+   text line tall, top-aligned, so it sits centred on the first line of a
+   wrapped option and never grows the line box. The glyph draws in
+   currentColor, so it follows the option's text color through hover and
+   highlight, and is sized in em so --aia-option-font-size scales it. */
+.magicx-aia-option-icon {
+  display: inline-flex;
+  align-items: center;
+  height: 21px; /* = the option's line-height */
+  margin-right: 8px;
+  vertical-align: top;
+  /* Own compositing layer. The row (entrance) and the chip (promotion fade)
+     animate on a layer WebKit drops when the animation ends; content drawn at
+     a fractional x then re-rasterizes on a different sub-pixel, which crisp
+     SVG strokes show as a nudge to the right. A permanent layer keeps the
+     glyph's rasterization stable across that hand-off. */
+  will-change: transform;
+}
+
+.magicx-aia-option-icon svg {
+  display: block;
+  width: 1em;
+  height: 1em;
+}
+
+/* With an icon, the content box hangs its continuation lines: a left pad the
+   width of the icon plus its gap, and a matching negative first-line indent
+   that pulls the icon back into that pad. Wrapped lines then start under the
+   first line's text rather than under the icon. `.content` is a flex item
+   (blockified), so text-indent applies to it directly. Skeleton rows keep
+   it too: their icon is hidden but still occupies its column. */
+.magicx-aia-option-content:not(:has(.magicx-aia-option-count)):has(.magicx-aia-option-icon) {
+  padding-left: calc(1em + 8px);
+  text-indent: calc(-1em - 8px);
+}
+
+/* --- Option pictures and counts ---
+   A row that carries a thumbnail (`image_url`) or a count (`item_count`) lays
+   its content out as a flex row instead of inline flow: the text becomes its
+   own box, so wrapped lines start under the first line without the hanging
+   indent, and the count can sit at the trailing edge. It also fills the row —
+   the content is a flex item of the row that would otherwise shrink to its
+   text, leaving the count's auto margin nothing to push against. The inline
+   flow is kept for every other row, so nothing existing moves. */
+.magicx-aia-option-content:has(.magicx-aia-option-image),
+.magicx-aia-option-content:has(.magicx-aia-option-count) {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.magicx-aia-option-content:has(.magicx-aia-option-image) .magicx-aia-option-text,
+.magicx-aia-option-content:has(.magicx-aia-option-count) .magicx-aia-option-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* The picture: a square tile, centred on the text beside it (a one-line
+   option reads as the reference row; a wrapped one keeps the tile on its
+   vertical middle). Sized and rounded by token so a consumer can shrink it
+   or square it off. The fill is the placeholder: it shows across the whole
+   tile until the picture paints (a picture's size isn't known before it
+   loads) and stays if it never does. */
+.magicx-aia-option-content:has(.magicx-aia-option-image) {
+  align-items: center;
+  gap: var(--aia-option-image-gap, 12px);
+}
+
+.magicx-aia-option-image {
+  flex: 0 0 auto;
+  display: block;
+  width: var(--aia-option-image-size, 40px);
+  height: var(--aia-option-image-size, 40px);
+  border-radius: var(--aia-option-image-radius, 12px);
+  overflow: hidden;
+  background: var(--aia-option-image-bg, var(--aia-skeleton-bg, rgba(189, 189, 189, 0.083)));
+}
+
+/* Once the picture has loaded the placeholder steps aside: a contained
+   picture that doesn't fill the tile sits on the dropdown's own background
+   rather than on a grey box. The renderer sets the attribute from the
+   picture's `load` event. */
+.magicx-aia-option-image[data-aia-image-loaded] {
+  background: transparent;
+}
+
+/* `contain`, not `cover`: option pictures come in any aspect ratio, and a
+   square crop cuts the top and bottom off a tall one (a pint bottle). The
+   picture fills the tile's height and takes only the width its ratio needs,
+   centred, so a tall picture's box is the picture itself and its own corner
+   radius rounds it. A wide one is clamped to the tile's width and contained
+   inside it; a square one fills the tile, whose larger radius clips it. */
+.magicx-aia-option-image img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: 100%;
+  margin: 0 auto;
+  border-radius: var(--aia-option-picture-radius, 6px);
+  object-fit: contain;
+}
+
+/* A picture that failed to load hides itself with the `hidden` attribute.
+   The tile's `display: block` above would win over the browser's own
+   `[hidden] { display: none }` (an author rule beats a user-agent rule at
+   any specificity), so the attribute is honoured here explicitly. */
+.magicx-aia-option-image img[hidden] {
+  display: none;
+}
+
+/* The count: a muted, tabular label at the trailing edge, on the first
+   line's baseline. Never wraps — a long option wraps its text instead. */
+.magicx-aia-option-count {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding-left: 12px;
+  font-size: var(--aia-option-count-font-size, 12px);
+  font-weight: 400;
+  line-height: 21px; /* = the option's line-height */
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--aia-option-count-color, inherit);
+  opacity: var(--aia-option-count-opacity, 0.6);
+}
+
+/* The unit word after the number is a token, so a consumer names what is
+   being counted ("sneakers", "towels") or blanks it (an empty string) without
+   a render option. A count of one reads the singular token, which falls back
+   to the plural one, so a consumer who sets only `--aia-option-count-unit`
+   gets that word for every count. Generated content joins the row's
+   accessible name after the number, the way the word did as text. */
+.magicx-aia-option-count::after {
+  content: " " var(--aia-option-count-unit, "items");
+}
+
+.magicx-aia-option[data-aia-item-count="1"] .magicx-aia-option-count::after {
+  content: " " var(--aia-option-count-unit-one, var(--aia-option-count-unit, "item"));
+}
+
+.magicx-aia[data-aia-language="es"] .magicx-aia-option-count::after {
+  content: " " var(--aia-option-count-unit, "artículos");
+}
+
+/* biome-ignore format: The contract checks this selector on one line. */
+.magicx-aia[data-aia-language="es"] .magicx-aia-option[data-aia-item-count="1"] .magicx-aia-option-count::after {
+  content: " " var(--aia-option-count-unit-one, var(--aia-option-count-unit, "artículo"));
+}
+
+.magicx-aia[data-aia-language="fr"] .magicx-aia-option-count::after {
+  content: " " var(--aia-option-count-unit, "articles");
+}
+
+/* biome-ignore format: The contract checks this selector on one line. */
+.magicx-aia[data-aia-language="fr"] .magicx-aia-option[data-aia-item-count="1"] .magicx-aia-option-count::after {
+  content: " " var(--aia-option-count-unit-one, var(--aia-option-count-unit, "article"));
+}
+
+.magicx-aia[data-aia-language="pt-BR"] .magicx-aia-option-count::after {
+  content: " " var(--aia-option-count-unit, "itens");
+}
+
+/* biome-ignore format: The contract checks this selector on one line. */
+.magicx-aia[data-aia-language="pt-BR"] .magicx-aia-option[data-aia-item-count="1"] .magicx-aia-option-count::after {
+  content: " " var(--aia-option-count-unit-one, var(--aia-option-count-unit, "item"));
+}
+
+.magicx-aia[data-aia-language="it"] .magicx-aia-option-count::after {
+  content: " " var(--aia-option-count-unit, "articoli");
+}
+
+/* biome-ignore format: The contract checks this selector on one line. */
+.magicx-aia[data-aia-language="it"] .magicx-aia-option[data-aia-item-count="1"] .magicx-aia-option-count::after {
+  content: " " var(--aia-option-count-unit-one, var(--aia-option-count-unit, "articolo"));
+}
+
+.magicx-aia[data-aia-language="tr"] .magicx-aia-option-count::after {
+  content: " " var(--aia-option-count-unit, "ürün");
+}
+
+/* biome-ignore format: The contract checks this selector on one line. */
+.magicx-aia[data-aia-language="tr"] .magicx-aia-option[data-aia-item-count="1"] .magicx-aia-option-count::after {
+  content: " " var(--aia-option-count-unit-one, var(--aia-option-count-unit, "ürün"));
+}
+
+.magicx-aia[data-aia-language="id"] .magicx-aia-option-count::after {
+  content: " " var(--aia-option-count-unit, "produk");
+}
+
+/* biome-ignore format: The contract checks this selector on one line. */
+.magicx-aia[data-aia-language="id"] .magicx-aia-option[data-aia-item-count="1"] .magicx-aia-option-count::after {
+  content: " " var(--aia-option-count-unit-one, var(--aia-option-count-unit, "produk"));
+}
+
+.magicx-aia[data-aia-language="pl"] .magicx-aia-option-count::after {
+  content: " " var(--aia-option-count-unit, "szt.");
+}
+
+/* biome-ignore format: The contract checks this selector on one line. */
+.magicx-aia[data-aia-language="pl"] .magicx-aia-option[data-aia-item-count="1"] .magicx-aia-option-count::after {
+  content: " " var(--aia-option-count-unit-one, var(--aia-option-count-unit, "szt."));
+}
+
+.magicx-aia[data-aia-language="de"] .magicx-aia-option-count::after {
+  content: " " var(--aia-option-count-unit, "Artikel");
+}
+
+/* biome-ignore format: The contract checks this selector on one line. */
+.magicx-aia[data-aia-language="de"] .magicx-aia-option[data-aia-item-count="1"] .magicx-aia-option-count::after {
+  content: " " var(--aia-option-count-unit-one, var(--aia-option-count-unit, "Artikel"));
+}
+
+.magicx-aia[data-aia-language="nl"] .magicx-aia-option-count::after {
+  content: " " var(--aia-option-count-unit, "artikelen");
+}
+
+/* biome-ignore format: The contract checks this selector on one line. */
+.magicx-aia[data-aia-language="nl"] .magicx-aia-option[data-aia-item-count="1"] .magicx-aia-option-count::after {
+  content: " " var(--aia-option-count-unit-one, var(--aia-option-count-unit, "artikel"));
+}
+
+.magicx-aia[data-aia-language="sv"] .magicx-aia-option-count::after {
+  content: " " var(--aia-option-count-unit, "artiklar");
+}
+
+/* biome-ignore format: The contract checks this selector on one line. */
+.magicx-aia[data-aia-language="sv"] .magicx-aia-option[data-aia-item-count="1"] .magicx-aia-option-count::after {
+  content: " " var(--aia-option-count-unit-one, var(--aia-option-count-unit, "artikel"));
+}
+
+.magicx-aia[data-aia-language="nb"] .magicx-aia-option-count::after {
+  content: " " var(--aia-option-count-unit, "varer");
+}
+
+/* biome-ignore format: The contract checks this selector on one line. */
+.magicx-aia[data-aia-language="nb"] .magicx-aia-option[data-aia-item-count="1"] .magicx-aia-option-count::after {
+  content: " " var(--aia-option-count-unit-one, var(--aia-option-count-unit, "vare"));
+}
+
+.magicx-aia[data-aia-language="da"] .magicx-aia-option-count::after {
+  content: " " var(--aia-option-count-unit, "varer");
+}
+
+/* biome-ignore format: The contract checks this selector on one line. */
+.magicx-aia[data-aia-language="da"] .magicx-aia-option[data-aia-item-count="1"] .magicx-aia-option-count::after {
+  content: " " var(--aia-option-count-unit-one, var(--aia-option-count-unit, "vare"));
+}
+
+.magicx-aia[data-aia-language="fi"] .magicx-aia-option-count::after {
+  content: " " var(--aia-option-count-unit, "tuotetta");
+}
+
+/* biome-ignore format: The contract checks this selector on one line. */
+.magicx-aia[data-aia-language="fi"] .magicx-aia-option[data-aia-item-count="1"] .magicx-aia-option-count::after {
+  content: " " var(--aia-option-count-unit-one, var(--aia-option-count-unit, "tuote"));
+}
+
+.magicx-aia[data-aia-language="ja"] .magicx-aia-option-count::after {
+  content: var(--aia-option-count-unit, "件");
+}
+
+/* biome-ignore format: The contract checks this selector on one line. */
+.magicx-aia[data-aia-language="ja"] .magicx-aia-option[data-aia-item-count="1"] .magicx-aia-option-count::after {
+  content: var(--aia-option-count-unit-one, var(--aia-option-count-unit, "件"));
+}
+
+.magicx-aia[data-aia-language="ko"] .magicx-aia-option-count::after {
+  content: var(--aia-option-count-unit, "개");
+}
+
+/* biome-ignore format: The contract checks this selector on one line. */
+.magicx-aia[data-aia-language="ko"] .magicx-aia-option[data-aia-item-count="1"] .magicx-aia-option-count::after {
+  content: var(--aia-option-count-unit-one, var(--aia-option-count-unit, "개"));
+}
+
+.magicx-aia[data-aia-language="zh-CN"] .magicx-aia-option-count::after {
+  content: var(--aia-option-count-unit, "件");
+}
+
+/* biome-ignore format: The contract checks this selector on one line. */
+.magicx-aia[data-aia-language="zh-CN"] .magicx-aia-option[data-aia-item-count="1"] .magicx-aia-option-count::after {
+  content: var(--aia-option-count-unit-one, var(--aia-option-count-unit, "件"));
+}
+
+.magicx-aia[data-aia-language="zh-TW"] .magicx-aia-option-count::after {
+  content: var(--aia-option-count-unit, "件");
+}
+
+/* biome-ignore format: The contract checks this selector on one line. */
+.magicx-aia[data-aia-language="zh-TW"] .magicx-aia-option[data-aia-item-count="1"] .magicx-aia-option-count::after {
+  content: var(--aia-option-count-unit-one, var(--aia-option-count-unit, "件"));
+}
+
+/* A grid of rows with a parameter line is taller per row: the row's text
+   line and padding plus the parameter line, so the visible-rows cap
+   (`--aia-grid-max-height`) does not cut the last row. Before the picture rule,
+   which wins when a group has both. */
+[data-aia-group]:has(.magicx-aia-option-parameter) {
+  --aia-option-row-height: calc(37px + 2 * var(--aia-option-padding-block, 8px));
+}
+
+/* A grid of picture rows is taller per row: the visible-rows cap
+   (`--aia-grid-max-height`, computed from `--aia-option-row-height` by
+   planOptionsGrid) follows the tile's height plus the row's padding, so the
+   same number of rows shows before the list scrolls. */
+[data-aia-group]:has(.magicx-aia-option-image) {
+  --aia-option-row-height: calc(
+    var(--aia-option-image-size, 40px) +
+    2 *
+    var(--aia-option-padding-block, 8px)
+  );
+}
+
+/* A row without a picture, in a grid where other rows have one, lines up
+   with them: it becomes the same centred flex row, and its icon sits centred
+   in a tile-sized box, so an icon row's text starts where a picture row's
+   does. A row with neither a picture nor an icon is not indented to match:
+   its text sits flush left, as it would in a grid with no pictures. Grids
+   with no pictures keep the inline icon and hanging indent above. The text
+   is left to size itself. */
+[data-aia-group]:has(.magicx-aia-option-image)
+  .magicx-aia-option-content:not(:has(.magicx-aia-option-image)) {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--aia-option-image-gap, 12px);
+  min-width: 0;
+  min-height: var(--aia-option-image-size, 40px);
+  padding-left: 0;
+  text-indent: 0;
+}
+
+[data-aia-group]:has(.magicx-aia-option-image)
+  .magicx-aia-option-content:not(:has(.magicx-aia-option-image))
+  .magicx-aia-option-icon {
+  flex: 0 0 auto;
+  justify-content: center;
+  width: var(--aia-option-image-size, 40px);
+  height: var(--aia-option-image-size, 40px);
+  margin-right: 0;
+}
+
+/* The glyph scales up with its box: at one text line (1em) it reads as a speck
+   beside the picture tiles in the same column. 1.5em (24px at the default
+   option font size) is 60% of the default tile, about where a picture's
+   subject sits in its frame. Still em-based, so --aia-option-font-size scales
+   it; --aia-option-tile-icon-size overrides it. */
+[data-aia-group]:has(.magicx-aia-option-image)
+  .magicx-aia-option-content:not(:has(.magicx-aia-option-image))
+  .magicx-aia-option-icon
+  svg {
+  width: var(--aia-option-tile-icon-size, 1.5em);
+  height: var(--aia-option-tile-icon-size, 1.5em);
+}
+
+/* --- Pill list --- */
+.magicx-aia-pill-list {
+  position: relative;
+  z-index: 1;
+  pointer-events: auto;
+  display: inline-flex;
+  gap: 7px;
+  padding: 0 8px;
+  align-items: center;
+  vertical-align: middle;
+}
+
+/* --- Individual pill (Figma "ParamPill") ---
+   Unfilled suggestion pill: transparent fill, no outline (the fill was
+   previously a color-mix chip, then a dashed outline). Height ~28px via 6px
+   padding + 14px text + the 1px border (border-box). The border is kept as a
+   1px transparent line so the box stays the same size as it was when the
+   outline was dashed. Public class name is intentionally kept stable for
+   consumer overrides. */
+.magicx-aia-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--aia-pill-color, var(--aia-color-text-muted, #c1c4cb));
+  font-family: inherit;
+  /* Param labels read as small-caps section headers: distinctly smaller than
+     the options they head (0.8× the pill knob), uppercased, and letter-spaced. */
+  font-size: calc(var(--aia-pill-font-size, 14px) * 0.8);
+  font-weight: 600;
+  line-height: normal;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  white-space: nowrap;
+  /* The positional opacity ramp, set inline per pill as a custom property so
+     a rule can read the live label at full strength without !important. */
+  opacity: var(--aia-pill-opacity, 1);
+  animation: magicx-aia-fadeIn 400ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.magicx-aia-pill--rounded {
+  border-radius: 999px;
+}
+
+/* Smart Suggestion header: the question label's type, with a sparkle after
+   it, over the completions of the word being typed or on a question the server
+   marks. When it appears a glint of the accent sweeps the text twice and the
+   sparkle twinkles as each lands. Only the header over completions
+   ("header") takes no pointer: a marked question is tapped like any pill. */
+.magicx-aia-pill[data-aia-smart-suggestion] {
+  gap: 0.35em;
+}
+
+.magicx-aia-pill[data-aia-smart-suggestion="header"] {
+  cursor: default;
+}
+
+.magicx-aia-smart-suggestion-text {
+  background:
+    linear-gradient(
+      105deg,
+      var(--aia-pill-color, var(--aia-color-text-muted, #c1c4cb)) 34%,
+      var(--aia-smart-suggestion-accent, #b84549) 44%,
+      var(--aia-smart-suggestion-glint, #f3c4c5) 50%,
+      var(--aia-smart-suggestion-accent, #b84549) 56%,
+      var(--aia-pill-color, var(--aia-color-text-muted, #c1c4cb)) 66%
+    )
+    100% 0 / 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: magicx-aia-smart-suggestion-shimmer 2.5s ease-in-out 2;
+}
+
+.magicx-aia-smart-suggestion-sparkle {
+  display: inline-flex;
+  color: var(--aia-smart-suggestion-accent, #b84549);
+}
+
+.magicx-aia-smart-suggestion-sparkle .aia-sparkle-large,
+.magicx-aia-smart-suggestion-sparkle .aia-sparkle-small {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: magicx-aia-smart-suggestion-sparkle 2.5s ease-in-out 2;
+}
+
+.magicx-aia-smart-suggestion-sparkle .aia-sparkle-small {
+  animation-name: magicx-aia-smart-suggestion-sparkle-small;
+}
+
+@keyframes magicx-aia-smart-suggestion-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  60%,
+  100% {
+    background-position: 0 0;
+  }
+}
+
+@keyframes magicx-aia-smart-suggestion-sparkle {
+  0%,
+  45%,
+  75%,
+  100% {
+    transform: scale(1);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+}
+
+@keyframes magicx-aia-smart-suggestion-sparkle-small {
+  0%,
+  45%,
+  75%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  60% {
+    transform: scale(1.5);
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .magicx-aia-smart-suggestion-text,
+  .magicx-aia-smart-suggestion-sparkle .aia-sparkle-large,
+  .magicx-aia-smart-suggestion-sparkle .aia-sparkle-small {
+    animation: none;
+  }
+}
+
+/* Forced colours drop the background-clip paint, so the text is drawn plainly. */
+@media (forced-colors: active) {
+  .magicx-aia-smart-suggestion-text {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    animation: none;
+  }
+}
+
+/* A real pill mirrored from the previous state while loading: it fades out
+   with the options (see .magicx-aia-option[data-aia-loading]), keeping its
+   box so the bar holds its size. */
+.magicx-aia-pill[data-aia-loading] {
+  pointer-events: none;
+  cursor: default;
+  animation: magicx-aia-loading-out 160ms ease-in forwards;
+}
+
+/* Every pill while loading takes no tap. renderPills puts this class on the
+   pills kept from the last response too, so it must not hide them: they fade
+   (above). */
+.magicx-aia-pill--skeleton {
+  pointer-events: none;
+  cursor: default;
+}
+
+/* Fallback placeholder pills (no previous pills yet): hold the bar's height,
+   draw nothing. */
+.magicx-aia-pill--skeleton[data-aia-pill-skeleton] {
+  visibility: hidden;
+  animation: none;
+}
+
+.magicx-aia-pill--skeleton:hover,
+.magicx-aia-pill[data-aia-loading]:hover {
+  filter: none;
+}
+
+/* Starts a hair above zero on purpose. iOS reads an element at exactly
+   `opacity: 0` as hidden, and a clickable element (a pill is a native button,
+   a chip sits in the editable) going from hidden to visible while a finger is
+   down cancels that tap — see delegatedEvents.ts. 0.01 is invisible and never
+   "hidden". */
+@keyframes magicx-aia-fadeIn {
+  from {
+    opacity: 0.01;
+  }
+}
+
+/* --- Options grid ---
+   Layout (auto-fit columns, scroll, scrollbar styling) is provided by the
+   `.aia-grid` / `.aia-grid[data-scroll]` layout primitive (see layout/Grid.css).
+   The `.magicx-aia-grid` class remains on the element as a public override hook. */
+
+/* --- Option item --- */
+.magicx-aia-option {
+  position: relative;
+  /* Clip, not visible: the entrance rise below runs on the inner content,
+     and a transformed box extends its scroll container's scrollable area.
+     Unclipped, the rows rising 7px from below made the option grid overflow
+     for the length of the entrance whenever nothing sat under the grid to
+     absorb it (product strip, optionsPosition="above"), so a scrollbar
+     flashed in and out and the columns shifted sideways by its width. The
+     cell's own children never paint outside it (the streak layer clips
+     itself; press and highlight stay inside the box), so nothing is lost.
+     `hidden` first for engines without `clip`. */
+  overflow: hidden;
+  overflow: clip;
+  display: flex;
+  /* Top-align so single-line and multi-line options in the same row share
+     the same baseline at the top edge of the cell. */
+  align-items: flex-start;
+  font-family: inherit;
+  font-size: var(--aia-option-font-size, 16px);
+  font-weight: 450;
+  line-height: 21px;
+  color: var(--aia-option-color, var(--aia-color-text-muted, #c1c4cb));
+  white-space: normal;
+  word-break: break-word;
+  /* 8px radius on the highlighted fill (--aia-option-bg), matching the Figma
+     SuggestionItem selection. The 8px/10px inset is the item's own padding. */
+  border-radius: 8px;
+  padding: var(--aia-option-padding-block, 8px) 10px;
+  /* No entrance animation on the row itself — deliberately. The row is the
+     tappable element, and iOS Safari drops a tap on a scripted-clickable
+     element (a div with a click handler; a native button is exempt) whose
+     own opacity is mid-animation — its tap-or-hover pass counts the change
+     as content moving under the finger, fires only the hover events (the
+     row highlights) and never the click. Both halves of the entrance run
+     on the inner content instead (next rule). */
+}
+
+@keyframes magicx-aia-optionFadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes magicx-aia-optionRiseIn {
+  from {
+    transform: translateY(7px);
+  }
+}
+
+.magicx-aia-option-content {
+  position: relative;
+  z-index: 2;
+  /* The entrance: fade in while rising into place, each row a beat after the
+     one before it (--aia-option-enter-delay is set inline per row from the
+     core's optionEnterDelayMs). Both run here, on the inner content, never on
+     the row: the rise because a transformed cell extends the grid's
+     scrollable area (see the overflow note on the row), the fade because iOS
+     Safari drops a tap on a tappable element whose own opacity is animating
+     (see the row's own comment). The durations and distance mirror
+     OPTION_ENTER_* in derive/optionsEntrance.ts — change both together. */
+  animation:
+    magicx-aia-optionRiseIn 340ms cubic-bezier(0.2, 0.8, 0.2, 1) both,
+    magicx-aia-optionFadeIn 340ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: var(--aia-option-enter-delay, 0ms);
+}
+
+.magicx-aia-option--tappable {
+  cursor: pointer;
+}
+
+.magicx-aia-option--tappable:hover {
+  color: var(--aia-option-color-selected, var(--aia-color-text-default, #fff));
+}
+
+.magicx-aia-option--non-tappable {
+  cursor: default;
+}
+
+.magicx-aia-option--highlighted,
+.magicx-aia-option--live-match {
+  color: var(--aia-option-color-selected, var(--aia-color-text-default, #fff));
+  background: var(--aia-option-bg, transparent);
+  font-weight: 500;
+}
+
+/* Live match: while a word is typed, the row it is spelling out lights up
+   (the rule above) and every other row steps back, so the choice reads as
+   locked in before the word is finished. The core marks the row
+   (`liveMatch`). The step back is a filter on the inner content: on iOS a tap
+   on a row whose own opacity is changing is dropped (lessons.md), and the
+   content's entrance already owns its opacity. */
+.magicx-aia-option {
+  transition: background-color 180ms ease;
+}
+
+.magicx-aia-option-content {
+  transition: filter 180ms ease;
+}
+
+[role="listbox"]:has(.magicx-aia-option--live-match)
+  .magicx-aia-option:not(.magicx-aia-option--live-match):not(.magicx-aia-option--highlighted)
+  .magicx-aia-option-content {
+  filter: opacity(0.42);
+}
+
+/* Press feedback: the picked option fills with the option background (the
+   row's own background transition) while every other option steps back in
+   opacity. No scale: a row that shrinks and springs back reads as a jolt,
+   and the next question then arrives on top of it. The press stays on until
+   the options leave, so the picked row never flashes back to normal first. */
+.magicx-aia-option--pressed {
+  color: var(--aia-option-color-selected, var(--aia-color-text-default, #fff));
+  background: var(--aia-option-bg, transparent);
+  font-weight: 500;
+}
+
+[role="listbox"]:has(.magicx-aia-option--pressed)
+  .magicx-aia-option:not(.magicx-aia-option--pressed) {
+  opacity: 0.35;
+  transition:
+    background-color 180ms ease,
+    opacity 120ms ease;
+}
+
+/* Scroll hint — the last visible row of a scrollable web grid fades toward its
+   bottom edge, signalling more options below (the desktop footer is opaque, so
+   rows no longer dissolve through it). A mask instead of a color so any themed
+   option color fades the same way. */
+.magicx-aia-option--scroll-hint .magicx-aia-option-content {
+  -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0), rgb(0 0 0 / 0.6));
+  mask-image: linear-gradient(to bottom, rgb(0 0 0), rgb(0 0 0 / 0.6));
+}
+
+/* A panel fitted to the viewport (data-aia-fit, see appearance.css) shows
+   every row, so the row the hint picked is not the last one on screen. */
+[data-aia-fit] .magicx-aia-option--scroll-hint .magicx-aia-option-content {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* Word → chip. A newly recognised param (renderEditable stamps shimmer-sweep
+   on it) keeps its text in place while the chip forms around it: the fill and
+   padding grow in over 300ms, and the picked option's icon or picture grows in
+   front of the word — its width opening the room (so the words slide over),
+   a small spring on its scale, a quick fade. The text itself never fades, so
+   a typed word turns into a chip rather than vanishing and coming back. */
+:where(.magicx-aia-input) strong.magicx-aia-shimmer-sweep {
+  animation: magicx-aia-ChipForm 300ms ease both;
+}
+
+:where(.magicx-aia-input) strong.magicx-aia-shimmer-sweep span.magicx-aia-segment-icon {
+  animation:
+    magicx-aia-TileGrow 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both,
+    magicx-aia-TileSpring 380ms cubic-bezier(0.3, 1.5, 0.5, 1) both,
+    magicx-aia-TileFade 200ms ease both;
+}
+
+/* The picture tile is an inline box (see its own rule), which can't scale, so
+   it opens and fades without the spring. */
+:where(.magicx-aia-input) strong.magicx-aia-shimmer-sweep span.magicx-aia-segment-image {
+  animation:
+    magicx-aia-ImageGrow 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both,
+    magicx-aia-TileFade 200ms ease both;
+}
+
+@keyframes magicx-aia-ChipForm {
+  from {
+    background-color: transparent;
+    padding-left: 0;
+    padding-right: 0;
+  }
+}
+
+@keyframes magicx-aia-TileGrow {
+  from {
+    width: 0;
+    margin-right: 0;
+  }
+}
+
+@keyframes magicx-aia-TileSpring {
+  from {
+    transform: scale(0.4);
+  }
+}
+
+/* A hair above zero, like the other fades — see magicx-aia-fadeIn. */
+@keyframes magicx-aia-TileFade {
+  from {
+    opacity: 0.01;
+  }
+}
+
+@keyframes magicx-aia-ImageGrow {
+  from {
+    padding-left: 0;
+    margin-right: 0;
+  }
+}
+
+/* Reduced motion: a word becomes a chip at once. */
+@media (prefers-reduced-motion: reduce) {
+  :where(.magicx-aia-input) strong.magicx-aia-shimmer-sweep,
+  :where(.magicx-aia-input) strong.magicx-aia-shimmer-sweep span.magicx-aia-segment-icon,
+  :where(.magicx-aia-input) strong.magicx-aia-shimmer-sweep span.magicx-aia-segment-image {
+    animation: none;
+  }
+}
+
+/* --- Text box growth ---
+   watchEditorHeight writes the editor's height on every change, so a new line
+   opens over EDITOR_GROW_MS (340ms) instead of popping in. Reduced motion and
+   `animations: false` drop the slide; the height still follows the text. */
+.magicx-aia-editor {
+  transition: height 340ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .magicx-aia-editor {
+    transition: none;
+  }
+}
+
+/* --- Datepicker (replaces the options grid for date suggestions) ---
+
+   Every colour resolves through the same --aia-option-* chain the option rows
+   use. The dropdown paints a background but sets no `color`, so anything here
+   relying on `color: inherit` would pick up the HOST page's text colour and go
+   black on a dark panel — and `prefers-color-scheme` can't be used to guess,
+   because the panel's darkness comes from --aia-surface, which the media query
+   says nothing about. Going through the option chain means one consumer
+   override restyles the calendar and the options together. */
+/* A calendar has nothing wide to read, so the whole panel narrows with it —
+   the option grid's 544px cap leaves a month floating in empty panel. The
+   :has() argument is the datepicker's data attribute, which all three packages
+   emit identically; only the panel class differs per copy. */
+.magicx-aia-dropdown:has([data-aia-datepicker]) {
+  max-width: var(--aia-date-panel-width, 312px);
+}
+
+.magicx-aia-datepicker {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  /* Bottom-heavier trim than the top: the compression the compact calendar
+     asks for comes out of the bottom edge and the space between cells, never
+     the header area or the side gutters. */
+  padding: 4px 2px 4px;
+}
+
+.magicx-aia-datepicker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 6px 6px;
+}
+
+.magicx-aia-datepicker-month {
+  font-family: inherit;
+  font-size: var(--aia-date-month-font-size, 14px);
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--aia-option-color-selected, var(--aia-color-text-default, #fff));
+}
+
+.magicx-aia-datepicker-nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--aia-option-color, var(--aia-color-text-muted, #c1c4cb));
+  cursor: pointer;
+  transition:
+    color 150ms ease-out,
+    background-color 150ms ease-out;
+}
+
+.magicx-aia-datepicker-nav:hover {
+  color: var(--aia-option-color-selected, var(--aia-color-text-default, #fff));
+  background: var(--aia-option-bg, transparent);
+}
+
+.magicx-aia-datepicker-weekdays,
+.magicx-aia-datepicker-grid {
+  display: grid;
+  /* The 7 columns live on the cell container itself, not on an ancestor:
+     KeyboardController.getEffectiveColumns() measures grid-template-columns by
+     walking up from option-0's PARENT, and it is this number that makes
+     ArrowDown mean "+1 week". */
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+/* The weeks. A row is --aia-date-row-height tall whenever there is room, which
+   keeps a month readable in a narrow dropdown without letting a 6-row month
+   grow the panel past the options grid it replaces. In a panel fitted to a
+   short window (data-aia-fit, see appearance.css) the calendar is the section
+   that gives: the rows share what is left, down to --aia-date-row-min-height,
+   so the whole month stays on screen with its bottom padding instead of the
+   last week being sliced by the panel's edge. Only below that floor does the
+   panel scroll. */
+.magicx-aia-datepicker-grid {
+  flex: 1 1 auto;
+  /* Without it the grid's automatic minimum is its full-height rows, and
+     nothing squeezes. */
+  min-height: 0;
+  /* The floor never exceeds the chosen height, so a host that set a row
+     shorter than the floor still gets exactly its own height. */
+  grid-auto-rows: minmax(
+    min(var(--aia-date-row-min-height, 20px), var(--aia-date-row-height, 28px)),
+    var(--aia-date-row-height, 28px)
+  );
+}
+
+.magicx-aia-datepicker-weekday {
+  padding: 2px 0;
+  text-align: center;
+  font-family: inherit;
+  font-size: var(--aia-date-weekday-font-size, 11px);
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--aia-option-color, var(--aia-color-text-muted, #c1c4cb));
+  opacity: 0.7;
+}
+
+.magicx-aia-date-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Deliberately NOT sized here. Giving the grid item a definite size (an
+     aspect-ratio, a width) stops it stretching to its track, so it parks at
+     the track's start edge and the whole month drifts left of the weekday
+     header above it — the two grids agree on their columns, and only the
+     items disagree, which makes it look like a column-count bug. The cell
+     fills its track; the square is the number span inside it. */
+  min-width: 0;
+  /* No height of its own: the cell fills its row, and the row's height is the
+     grid's to give (see the weeks rule above), so a short window can squeeze
+     the weeks instead of cutting the last one off. */
+  font-family: inherit;
+  font-size: var(--aia-date-cell-font-size, 13px);
+  font-weight: 450;
+  line-height: 20px;
+  color: var(--aia-option-color, var(--aia-color-text-muted, #c1c4cb));
+}
+
+/* The visual box: everything a cell paints — fill, ring, press — lands here so
+   it reads as a square centred in its column rather than a full-width band. */
+.magicx-aia-date-cell-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--aia-date-cell-size, 26px);
+  height: var(--aia-date-cell-size, 26px);
+  /* A squeezed row (see the weeks rule) is shorter than the square: it stays
+     inside its own row rather than touching the week above and below. */
+  max-height: 100%;
+  border-radius: 6px;
+}
+
+.magicx-aia-date-cell--day {
+  cursor: pointer;
+}
+
+.magicx-aia-date-cell--blank {
+  cursor: default;
+}
+
+/* A day before today: dimmed so the month visibly starts at today, but still
+   fully interactive — hover and click behave like any other day. */
+.magicx-aia-date-cell--past {
+  opacity: 0.35;
+}
+
+.magicx-aia-date-cell--day:hover .magicx-aia-date-cell-number,
+.magicx-aia-date-cell--highlighted .magicx-aia-date-cell-number {
+  color: var(--aia-option-color-selected, var(--aia-color-text-default, #fff));
+  background: var(--aia-option-bg, transparent);
+  font-weight: 500;
+}
+
+/* Today reads as an outline, the committed answer as a fill — so a re-edited
+   date can show both at once without either being ambiguous. */
+.magicx-aia-date-cell--today .magicx-aia-date-cell-number {
+  box-shadow: inset 0 0 0 1px
+    var(--aia-date-today-ring, var(--aia-option-color, var(--aia-color-text-muted, #c1c4cb)));
+}
+
+/* Between the two ends of a picked span. The band sits on the CELL, not on the
+   number square inside it, so consecutive days join into one continuous strip
+   instead of a row of separate pills — the ends stay the two filled squares. */
+.magicx-aia-date-cell--in-range {
+  background: var(--aia-date-range-bg, rgba(var(--aia-streak-rgb, 255, 255, 255), 0.06));
+}
+
+.magicx-aia-date-cell--selected .magicx-aia-date-cell-number {
+  color: var(--aia-option-color-selected, var(--aia-color-text-default, #fff));
+  background: var(--aia-date-selected-bg, rgba(var(--aia-streak-rgb, 255, 255, 255), 0.12));
+  font-weight: 500;
+}
+
+/* A day another answer already holds (the pickup date while the return date is
+   asked): a filled box for reference, still pickable. The fill is mixed from
+   the day's own text colour, not the streak tint, so it shows on a light panel
+   and a dark one alike, whatever the theme sets. */
+.magicx-aia-date-cell--reference .magicx-aia-date-cell-number {
+  color: var(--aia-option-color-selected, var(--aia-color-text-default, #fff));
+  background: var(--aia-date-reference-bg, color-mix(in srgb, currentColor 14%, transparent));
+  font-weight: 500;
+}
+
+.magicx-aia-date-cell--pressed .magicx-aia-date-cell-number {
+  opacity: 0.8;
+  background: rgba(var(--aia-streak-rgb, 255, 255, 255), 0.06);
+}
+
+/* --- Time wheel ---
+   Replaces the options grid for a pill whose type is `time`: three wheels —
+   hour, minutes in fives, AM/PM — whose TOP rows read as the time, the later
+   rows fading out below them, and a Done button. Colours go through the same
+   --aia-option-* chain as the options and the calendar, for the reason given
+   above the datepicker.
+
+   The 30px row height is load-bearing: the renderers turn a column's scroll
+   offset into a row as `scrollTop / 30` (TIME_WHEEL_ROW_HEIGHT in
+   time/time.ts), so it is not a token. */
+.magicx-aia-dropdown:has([data-aia-time-wheel]) {
+  max-width: var(--aia-time-panel-width, 240px);
+}
+
+.magicx-aia-time-wheel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 4px;
+}
+
+/* Announces the time to AT (the wheels themselves are aria-hidden). */
+.magicx-aia-time-wheel-value {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.magicx-aia-time-wheel-columns {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+}
+
+/* The one soft band the chosen time sits in, behind the wheels' top rows. */
+.magicx-aia-time-wheel-band {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--aia-time-band-bg, rgba(var(--aia-streak-rgb, 255, 255, 255), 0.08));
+  pointer-events: none;
+}
+
+.magicx-aia-time-wheel-column {
+  position: relative;
+  flex: 0 0 auto;
+  width: 44px;
+  /* Three rows show: the chosen one and the two after it. The bottom padding
+     lets the last row scroll up to the top; border-box keeps it inside those
+     90px, where it only adds scroll range, rather than adding 60px of visible
+     column below them. */
+  height: 90px;
+  padding-bottom: 60px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 34%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 34%, transparent 100%);
+}
+
+.magicx-aia-time-wheel-column::-webkit-scrollbar {
+  display: none;
+}
+
+.magicx-aia-time-wheel-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  scroll-snap-align: start;
+  font-family: inherit;
+  font-size: var(--aia-time-font-size, 15px);
+  font-variant-numeric: tabular-nums;
+  font-weight: 450;
+  line-height: 20px;
+  color: var(--aia-option-color, var(--aia-color-text-muted, #c1c4cb));
+  cursor: pointer;
+}
+
+.magicx-aia-time-wheel-row--selected {
+  color: var(--aia-option-color-selected, var(--aia-color-text-default, #fff));
+  font-weight: 500;
+}
+
+.magicx-aia-time-wheel-separator {
+  display: flex;
+  align-items: center;
+  height: 30px;
+  font-size: var(--aia-time-font-size, 15px);
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--aia-option-color-selected, var(--aia-color-text-default, #fff));
+}
+
+.magicx-aia-time-wheel-done {
+  align-self: stretch;
+  height: 44px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 12px;
+  background: var(--aia-time-done-bg, var(--aia-done-bg, #e4e8f0));
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--aia-time-done-color, var(--aia-done-color, #2a3150));
+  cursor: pointer;
+  transition: background-color 150ms ease-out;
+}
+
+.magicx-aia-time-wheel-done:hover {
+  background: var(--aia-time-done-bg-hover, var(--aia-done-bg-hover, #d8dde8));
+}
+
+/* Reduced motion: the entrance choreography and the arrow's fade collapse to
+   instant (the placeholder typewriter checks the same preference in JS). The
+   rest of the SDK's motion is left as-is — it predates this block. */
+@media (prefers-reduced-motion: reduce) {
+  .magicx-aia-option,
+  .magicx-aia-option-content,
+  .magicx-aia-scroll-arrow,
+  .magicx-aia-dropdown,
+  .magicx-aia-input[data-aia-empty="true"][data-placeholder]::before {
+    animation-duration: 0s;
+    animation-delay: 0s;
+    transition-duration: 0s;
+    transition-delay: 0s;
+  }
+}
+/* --- Location search ---
+   Replaces the options grid for a location pill that came with no options:
+   a search field over the server's location search, and the places it
+   returned. Colours go through the same --aia-option-* chain as the options
+   and the calendar. */
+.magicx-aia-location {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 6px 4px;
+}
+
+.magicx-aia-location-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--aia-location-field-radius, 10px);
+  /* Unselected until the user points at it or clicks in: opening it leaves
+     the caret in the input, so it must not look like it holds focus. */
+  background: var(--aia-location-field-bg-idle, transparent);
+  color: var(--aia-option-color, var(--aia-color-text-muted, #c1c4cb));
+  cursor: text;
+  transition: background-color 120ms ease;
+}
+
+.magicx-aia-location-field:hover,
+.magicx-aia-location-field:focus-within {
+  background: var(--aia-location-field-bg, rgba(var(--aia-streak-rgb, 255, 255, 255), 0.06));
+}
+
+.magicx-aia-location-icon {
+  display: block;
+  width: 15px;
+  height: 15px;
+}
+
+.magicx-aia-location-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  /* Never under 16px: iOS Safari zooms the page into a smaller field it focuses. */
+  font-size: max(16px, var(--aia-location-font-size, 15px));
+  color: var(--aia-option-color-selected, var(--aia-color-text-default, #fff));
+}
+
+.magicx-aia-location-input::placeholder {
+  color: var(--aia-option-color, var(--aia-color-text-muted, #c1c4cb));
+  font-weight: 300;
+  opacity: 0.7;
+}
+
+.magicx-aia-location-results {
+  display: flex;
+  flex-direction: column;
+}
+
+.magicx-aia-location-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--aia-option-color, var(--aia-color-text-muted, #c1c4cb));
+  cursor: pointer;
+}
+
+.magicx-aia-location-row:hover,
+.magicx-aia-location-row--highlighted {
+  background: var(
+    --aia-location-row-bg-highlighted,
+    rgba(var(--aia-streak-rgb, 255, 255, 255), 0.08)
+  );
+}
+
+.magicx-aia-location-pin {
+  flex: 0 0 15px;
+}
+
+.magicx-aia-location-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.magicx-aia-location-name {
+  overflow: hidden;
+  font-size: var(--aia-location-font-size, 15px);
+  color: var(--aia-option-color-selected, var(--aia-color-text-default, #fff));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.magicx-aia-location-secondary {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.magicx-aia-location-note {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  font-size: 13px;
+  color: var(--aia-option-color, var(--aia-color-text-muted, #c1c4cb));
+}
+
+.magicx-aia-location-empty {
+  color: var(--aia-option-color-selected, var(--aia-color-text-default, #fff));
+}
+
+.magicx-aia-location-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 10px;
+}
+
+.magicx-aia-location-loading-bar {
+  width: 70%;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--aia-skeleton-bg, rgba(var(--aia-streak-rgb, 255, 255, 255), 0.08));
+}
+
+.magicx-aia-location-loading-bar:nth-child(2) {
+  width: 50%;
+}
+
+.magicx-aia-location-loading-bar:nth-child(3) {
+  width: 60%;
+}
+
+/* --- Loading fades ---
+   The previous options and pills fade out from the moment loading starts
+   (magicx-aia-loading-out above) and stay out through the core's hold for
+   the rest of it (SKELETON_FADE_MS, data-aia-skeleton-exiting), so nothing
+   extra plays there: a second animation would restart the fade from full
+   strength. */
+
+.magicx-aia-option-content:has(.magicx-aia-checkbox) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* A checkbox row is a flex row, so its icon is a flex item beside the text,
+   not an inline box hung in a left pad. Undo the hanging indent the icon rule
+   sets: the pad would push the whole row right, and the negative indent,
+   inherited by the text box, would pull the text back over the icon. The
+   row's gap replaces the icon's own margin. */
+.magicx-aia-option-content:has(.magicx-aia-checkbox):has(.magicx-aia-option-icon) {
+  padding-left: 0;
+  text-indent: 0;
+}
+
+.magicx-aia-option-content:has(.magicx-aia-checkbox) .magicx-aia-option-icon {
+  margin-right: 0;
+}
+
+.magicx-aia-checkbox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* An indent inherited from the row (an icon row hangs its text with one)
+     would slide the mark out of the box. */
+  text-indent: 0;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--aia-border);
+  border-radius: 6px;
+  background: var(--aia-surface);
+  color: transparent;
+  line-height: 1;
+  /* A tick animates the box alone: the row stays put (no press, no dimming),
+     since a multi-select tap keeps the list open for the next tick. */
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+/* The tick is drawn, not typed: a rounded stroke with a short left leg and a
+   long right one, shaped like Apple's SF Symbols "checkmark". The text "✓"
+   it replaces changes with the font and reads thin and cheap. It is painted
+   in the box's text colour, so it fades in with the fill. */
+.magicx-aia-checkbox::after {
+  content: "";
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+  -webkit-mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5.2 12.6l4.6 4.6 9-10.6' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5.2 12.6l4.6 4.6 9-10.6' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+/* Forced colours replace backgrounds with Canvas, which would hide a tick
+   painted as a background; draw it in the forced text colour instead. */
+@media (forced-colors: active) {
+  .magicx-aia-checkbox[data-checked="true"]::after {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
+
+.magicx-aia-checkbox[data-checked="true"] {
+  background: var(--aia-confirm-bg, #262626);
+  border-color: var(--aia-confirm-bg, #262626);
+  color: var(--aia-confirm-color, #ffffff);
+  animation: magicx-aia-checkPop 160ms ease-out;
+}
+
+@keyframes magicx-aia-checkPop {
+  0% {
+    transform: scale(0.82);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .magicx-aia-checkbox[data-checked="true"] {
+    animation: none;
+  }
+}
+
+.magicx-aia-option:has(.magicx-aia-checkbox[data-checked="true"]) {
+  background: var(--aia-option-bg, transparent);
+}
+
+/* A picker with its own Done button (multi-select, time wheel) ends on that
+   button: the footer is not shown under it. */
+.magicx-aia-dropdown:has([data-aia-multi-actions]) [data-aia-footer],
+.magicx-aia-dropdown:has([data-aia-time-wheel]) [data-aia-footer] {
+  display: none;
+}
+
+/* The multi-select Done button: the time wheel's Done, full width. */
+.magicx-aia-multi-done {
+  display: block;
+  /* As wide as the widest option (set by fitMultiSelectDone), never
+     narrower than the minimum nor wider than the panel. */
+  width: var(--aia-multi-done-width, var(--aia-multi-done-fit, 100%));
+  min-width: min(var(--aia-multi-done-min-width, 120px), 100%);
+  max-width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 12px;
+  background: var(--aia-multi-done-bg, var(--aia-done-bg, #e4e8f0));
+  color: var(--aia-multi-done-color, var(--aia-done-color, #2a3150));
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  cursor: pointer;
+  transition: background-color 150ms ease-out;
+}
+
+.magicx-aia-multi-done:hover {
+  background: var(--aia-multi-done-bg-hover, var(--aia-done-bg-hover, #d8dde8));
+}
+
+/* With a "See all results" button in the same panel, that button is the
+   filled one: Done drops its fill so the panel does not end on two solid
+   bars. Its hover keeps the usual Done fill. With no fill behind it the
+   label takes the panel's own strong text colour: the Done colour is chosen
+   against the Done fill (black on the dark theme's gray), so it would vanish
+   on the bare dark panel. A host that restyles Done sets these two tokens
+   for this state; `--aia-multi-done-bg` and `--aia-done-bg` do not reach it. */
+.magicx-aia-dropdown:has(> .aia-stack > [data-aia-see-all]) .magicx-aia-multi-done:not(:hover) {
+  background: var(--aia-multi-done-bg-beside-see-all, transparent);
+  color: var(--aia-multi-done-color-beside-see-all, var(--aia-option-color-selected, #2a3150));
+}
+
+/* The open panel's leaving ghost (panelMorph.ts) is a frozen copy of the
+   last step: the rows' own entrance must not replay in it while it fades. */
+.magicx-aia-dropdown .magicx-aia-panel-ghost,
+.magicx-aia-dropdown .magicx-aia-panel-ghost * {
+  /* biome-ignore lint/complexity/noImportantStyles: the copy must not replay the rows' own motion */
+  animation: none !important;
+  /* biome-ignore lint/complexity/noImportantStyles: the copy must not replay the rows' own motion */
+  transition: none !important;
+  /* biome-ignore lint/complexity/noImportantStyles: a row's own pointer-events: auto must not make the leaving copy catch taps */
+  pointer-events: none !important;
+}
+
+/* Classic options box (optionsStyle: "classic"): the panel as it was
+   before the floating box: it unfolds out of the input with a stroke, at
+   full size. Generated from the values the floating-box changes replaced;
+   keep in step across the vanilla, React and Angular copies. */
+:where([data-aia-options-style="classic"]) .magicx-aia-dropdown {
+  filter: none;
+  /* Closed, the panel is only squashed (scaleY), which leaves it in hit
+     testing and the tab order. Hidden once the 400ms fade has run, as the
+     floating box is; the open rule shows it again at once. */
+  visibility: hidden;
+  transition:
+    opacity 400ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0s 400ms,
+    visibility 0s linear 400ms;
+  border: 1px solid var(--aia-dropdown-border, rgba(231, 231, 231, 0.5));
+  transform-origin: 50% 0;
+  transform: scaleY(var(--aia-dropdown-reveal-scale, 0.02));
+}
+:where([data-aia-options-style="classic"]) .magicx-aia-dropdown--visible {
+  filter: none;
+  visibility: visible;
+  transition:
+    opacity 100ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 320ms cubic-bezier(0.22, 1.28, 0.36, 1),
+    visibility 0s;
+  transform: scaleY(1);
+}
+:where([data-aia-options-style="classic"]) .magicx-aia-skip {
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: var(--aia-skip-font-size, 13.5px);
+  line-height: 18px;
+}
+:where([data-aia-options-style="classic"]) .magicx-aia-products {
+  gap: 6px;
+}
+:where([data-aia-options-style="classic"]) .magicx-aia-products-label {
+  font-size: var(--aia-products-label-font-size, 11px);
+  line-height: 18px;
+}
+:where([data-aia-options-style="classic"]) .magicx-aia-products-row {
+  gap: var(--aia-product-gap, 8px);
+  padding-bottom: 2px;
+  margin-inline: -6px;
+}
+:where([data-aia-options-style="classic"]) .magicx-aia-product {
+  gap: 6px;
+  width: var(--aia-product-card-width, 116px);
+  padding: 6px;
+  border-radius: 10px;
+}
+:where([data-aia-options-style="classic"]) .magicx-aia-product-media {
+  border-radius: 8px;
+}
+:where([data-aia-options-style="classic"]) .magicx-aia-product-image {
+  border-radius: var(--aia-product-image-radius, 8px);
+}
+:where([data-aia-options-style="classic"])
+  .magicx-aia-product-media:where([data-aia-product-initial]) {
+  font-size: 24px;
+}
+:where([data-aia-options-style="classic"]) .magicx-aia-product-body {
+  gap: 2px;
+}
+:where([data-aia-options-style="classic"]) .magicx-aia-product-vendor {
+  font-size: var(--aia-product-vendor-font-size, 10px);
+  line-height: 14px;
+}
+:where([data-aia-options-style="classic"]) .magicx-aia-product-title {
+  font-size: var(--aia-product-title-font-size, 12px);
+  line-height: 16px;
+}
+:where([data-aia-options-style="classic"]) .magicx-aia-product-price {
+  font-size: var(--aia-product-price-font-size, 11px);
+  line-height: 15px;
+  column-gap: 4px;
+}
+:where([data-aia-options-style="classic"]) .magicx-aia-product-badge {
+  top: var(--aia-product-badge-inset, 12px);
+  left: var(--aia-product-badge-inset, 12px);
+  padding: 3px 6px;
+  border-radius: 4px;
+  font-size: var(--aia-product-badge-font-size, 9px);
+}
+:where([data-aia-options-style="classic"]) .magicx-aia-product-cart {
+  top: calc(
+    var(--aia-product-card-width, 116px) -
+    12px -
+    var(--aia-product-cart-size, 28px) -
+    (var(--aia-product-card-width, 116px) - 12px) *
+    (1 - var(--aia-product-photo-fill-y, 1)) /
+    2
+  );
+  right: calc(
+    12px +
+    (var(--aia-product-card-width, 116px) - 12px) *
+    (1 - var(--aia-product-photo-fill-x, 1)) /
+    2
+  );
+  width: var(--aia-product-cart-size, 28px);
+  height: var(--aia-product-cart-size, 28px);
+}
+:where([data-aia-options-style="classic"]) .magicx-aia-product-cart svg {
+  width: 16px;
+  height: 16px;
+}
+:where([data-aia-options-style="classic"])
+  .magicx-aia-products[data-aia-products-layout="list"]
+  .magicx-aia-products-row {
+  gap: var(--aia-product-list-gap, 2px);
+  max-height: var(--aia-product-list-max-height, 320px);
+}
+:where([data-aia-options-style="classic"])
+  .magicx-aia-products[data-aia-products-layout="list"]
+  .magicx-aia-product {
+  gap: 10px;
+  padding: 6px 8px;
+}
+:where([data-aia-options-style="classic"])
+  .magicx-aia-products[data-aia-products-layout="list"]
+  .magicx-aia-product-media {
+  width: var(--aia-product-list-media-size, 44px);
+  height: var(--aia-product-list-media-size, 44px);
+}
+:where([data-aia-options-style="classic"])
+  .magicx-aia-products[data-aia-products-layout="list"]
+  .magicx-aia-product-badge {
+  top: calc(50% + var(--aia-product-list-media-size, 44px) / 2);
+  left: 8px;
+  width: var(--aia-product-list-media-size, 44px);
+  padding: 2px 0;
+  border-radius: 0 0 8px 8px;
+  font-size: var(--aia-product-badge-list-font-size, 7px);
+}
+:where([data-aia-options-style="classic"])
+  .magicx-aia-products[data-aia-products-layout="list"]
+  .magicx-aia-product-cart {
+  right: 8px;
+}
+:where([data-aia-options-style="classic"])
+  .magicx-aia-products[data-aia-products-layout="list"]
+  .magicx-aia-product[data-aia-product-has-cart] {
+  padding-right: calc(var(--aia-product-cart-size, 28px) + 16px);
+}
+:where([data-aia-options-style="classic"]) .magicx-aia-option-tag {
+  font-size: 11px;
+  margin-left: 6px;
+}
+:where([data-aia-options-style="classic"]) .magicx-aia-option-parameter {
+  font-size: var(--aia-option-parameter-font-size, 12px);
+  line-height: 16px;
+}
+:where([data-aia-options-style="classic"]) .magicx-aia-option-icon {
+  height: 21px;
+  margin-right: 8px;
+}
+:where([data-aia-options-style="classic"])
+  .magicx-aia-option-content:not(:has(.magicx-aia-option-count)):has(.magicx-aia-option-icon) {
+  padding-left: calc(1em + 8px);
+  text-indent: calc(-1em - 8px);
+}
+:where([data-aia-options-style="classic"])
+  .magicx-aia-option-content:has(.magicx-aia-option-image) {
+  gap: var(--aia-option-image-gap, 12px);
+}
+:where([data-aia-options-style="classic"]) .magicx-aia-option-image {
+  width: var(--aia-option-image-size, 40px);
+  height: var(--aia-option-image-size, 40px);
+  border-radius: var(--aia-option-image-radius, 12px);
+}
+:where([data-aia-options-style="classic"]) .magicx-aia-option-image img {
+  border-radius: var(--aia-option-picture-radius, 6px);
+}
+:where([data-aia-options-style="classic"]) .magicx-aia-option-count {
+  padding-left: 12px;
+  font-size: var(--aia-option-count-font-size, 12px);
+  line-height: 21px;
+}
+:where([data-aia-options-style="classic"]) [data-aia-group]:has(.magicx-aia-option-parameter) {
+  --aia-option-row-height: 53px;
+}
+:where([data-aia-options-style="classic"]) [data-aia-group]:has(.magicx-aia-option-image) {
+  --aia-option-row-height: calc(var(--aia-option-image-size, 40px) + 16px);
+}
+:where([data-aia-options-style="classic"])
+  [data-aia-group]:has(.magicx-aia-option-image)
+  .magicx-aia-option-content:not(:has(.magicx-aia-option-image)) {
+  gap: var(--aia-option-image-gap, 12px);
+  min-height: var(--aia-option-image-size, 40px);
+}
+:where([data-aia-options-style="classic"])
+  [data-aia-group]:has(.magicx-aia-option-image)
+  .magicx-aia-option-content:not(:has(.magicx-aia-option-image))
+  .magicx-aia-option-icon {
+  width: var(--aia-option-image-size, 40px);
+  height: var(--aia-option-image-size, 40px);
+}
+:where([data-aia-options-style="classic"]) .magicx-aia-option {
+  font-size: var(--aia-option-font-size, 16px);
+  line-height: 21px;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+:where([data-aia-options-style="classic"]) .magicx-aia-option-content:has(.magicx-aia-checkbox) {
+  gap: 10px;
+}
+:where([data-aia-options-style="classic"]) .magicx-aia-checkbox {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+}
+/* Reduced motion still wins over the classic transitions above. */
+@media (prefers-reduced-motion: reduce) {
+  :where([data-aia-options-style="classic"]) .magicx-aia-dropdown,
+  :where([data-aia-options-style="classic"]) .magicx-aia-dropdown--visible {
+    transition-duration: 0s;
+    transition-delay: 0s;
+  }
+}

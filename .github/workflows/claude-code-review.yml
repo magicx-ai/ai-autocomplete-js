@@ -1,0 +1,141 @@
+name: Claude Code Review
+
+on:
+  pull_request:
+    # A review runs when a PR is ready for a human to look at it: on open (when
+    # it is not a draft) and on the draft -> ready transition. Never on a push.
+    #
+    # `synchronize` is listed anyway and deliberately does NOT trigger a review —
+    # the job's first step gates it out. It is here only so this workflow reports
+    # a `claude-review` check run on every head SHA. Required status checks are
+    # evaluated against the PR's latest commit, so a workflow that never fired on
+    # a push would leave every commit after the review with no check at all and
+    # block the PR permanently ("Expected - waiting for status to be reported").
+    types: [opened, reopened, ready_for_review, synchronize]
+
+jobs:
+  claude-review:
+    # The check name branch protection requires. Keep it stable.
+    name: claude-review
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: read
+      id-token: write
+
+    steps:
+      # A gate, not a trigger filter: this job has to report a check on every head
+      # SHA (see the `on:` comment), so it always starts and then decides whether
+      # the review itself runs. A gated-out event still reports success — the
+      # check means "Claude has reviewed this PR", and the review is (re-)run on
+      # the draft -> ready transition.
+      - name: Should this event be reviewed?
+        id: gate
+        env:
+          PR_ACTION: ${{ github.event.action }}
+          PR_DRAFT: ${{ github.event.pull_request.draft }}
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          # A fork's pull request gets no secrets, so the review cannot run on
+          # it. Pass the check so outside contributions are not blocked forever;
+          # a maintainer reviews them instead.
+          if [ "$PR_HEAD_REPO" != "$REPO" ]; then
+            echo "review=false" >> "$GITHUB_OUTPUT"
+            echo "reason=the PR comes from a fork, which gets no secrets; a maintainer reviews it" >> "$GITHUB_OUTPUT"
+          elif [ "$PR_DRAFT" = "true" ]; then
+            echo "review=false" >> "$GITHUB_OUTPUT"
+            echo "reason=the PR is still a draft" >> "$GITHUB_OUTPUT"
+          elif [ "$PR_ACTION" = "synchronize" ]; then
+            echo "review=false" >> "$GITHUB_OUTPUT"
+            echo "reason=a push does not re-trigger the review" >> "$GITHUB_OUTPUT"
+          else
+            echo "review=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Explain the skip
+        if: steps.gate.outputs.review != 'true'
+        run: |
+          echo "::notice title=Claude review skipped::Not reviewing: ${{ steps.gate.outputs.reason }}. Mark the PR ready for review to run it."
+
+      - name: Checkout repository
+        if: steps.gate.outputs.review == 'true'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Run Claude Code Review
+        id: claude-review
+        if: steps.gate.outputs.review == 'true'
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          plugin_marketplaces: 'https://github.com/anthropics/claude-code.git'
+          plugins: 'code-review@claude-code-plugins'
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+            HEAD SHA: ${{ github.event.pull_request.head.sha }}
+
+            # AI Autocomplete React Code Review
+
+            You are a pragmatic, expert React code reviewer. Provide a visual, concise review focusing on what matters most.
+
+            ## 📖 CLAUDE.md Compliance
+
+            Read the `CLAUDE.md` file in the repository. This can provide you with the context about the project and the codebase. Verify the PR conforms to ALL guidance defined there.
+
+            ## 🎯 Priority Issues
+
+            Only list REAL problems that will break in production:
+
+            ### 1. 🔴 Critical Bug
+            ### 2. 🟡 Performance Issue
+            ### 3. 🟡 Missing Error Check
+
+            Format each issue as:
+            **[Actual filename]:[Line number]**
+            ```ts
+            // Problem: [Specific issue description]
+            [Actual code snippet from PR]
+
+            // Suggested fix:
+            [Concrete fix for this specific code]
+            ```
+
+            Only include issues you actually detect in the PR. Do not invent or repeat generic examples.
+            If there are no critical issues, state: "No critical issues found."
+            Be specific with actual file names and line numbers from the PR.
+
+            ## 📋 Merge Decision
+
+            **Status: [🟢 Ready to merge | 🟡 Minor fixes needed | 🔴 Blocking issues]**
+            **Reviewed commit:** `[the full HEAD SHA from the top of this prompt]`
+            - List actual issues that need fixing before merge
+            - Be specific about what needs to be addressed
+
+            Write exactly one Status line, naming exactly one of the three outcomes, and always write the Reviewed commit line.
+            A merge gate (`.claude/hooks/github-review-loop.sh`) reads both: it allows a merge only when the latest review of the PR's current head commit says 🟢 Ready to merge.
+
+            ---
+            Focus on bugs that will actually break production.
+            Be constructive and helpful in your feedback.
+
+          # The review lands in ONE comment that the action creates and updates in
+          # place: `track_progress` makes it post a tracking comment and finish by
+          # writing the review into it, and `use_sticky_comment` reuses that comment
+          # on the next review of the same PR. Posting with `gh pr comment` instead
+          # added a fresh comment per review (sticky only covers the action's own
+          # comment), so it is deliberately not in the allowed tools.
+          track_progress: true
+          use_sticky_comment: true
+          # See https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
+          # or https://code.claude.com/docs/en/cli-reference for available options
+          #
+          # The model is pinned so a change in the action's default can't silently
+          # shift the review standard. /review-loop deliberately stays on Sonnet
+          # (`.claude/commands/review-loop.md`) — it runs every round locally, so it
+          # trades some depth for speed; this review is the final, Opus-level look.
+          claude_args: '--model claude-opus-5 --allowed-tools "Bash(gh issue view:*),Bash(gh search:*),Bash(gh issue list:*),Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr list:*)"'
+

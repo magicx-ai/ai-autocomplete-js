@@ -1,0 +1,88 @@
+<div
+  [id]="id"
+  role="option"
+  data-aia-option=""
+  [attr.data-aia-loading]="loading ? '' : null"
+  [attr.data-aia-icon]="iconHtml && option.icon ? option.icon : null"
+  [attr.data-aia-image]="imageSrc ? '' : null"
+  [attr.data-aia-item-count]="countLabel !== null ? option.item_count : null"
+  [attr.aria-selected]="checked === undefined ? isHighlighted : checked"
+  class="aia-suggestion-item"
+  [style.--aia-option-enter-delay]="(enterDelay ?? 0) + 'ms'"
+  [class.aia-suggestion-item-highlighted]="isHighlighted && !loading"
+  [class.aia-suggestion-item-live-match]="option.liveMatch && !loading"
+  [class.aia-suggestion-item-tappable]="option.is_tappable"
+  [class.aia-suggestion-item-non-tappable]="!option.is_tappable"
+  [class.aia-suggestion-item-pressed]="pressed"
+  [class.aia-suggestion-item-scroll-hint]="scrollHint"
+  [attr.tabindex]="loading || !option.is_tappable ? -1 : 0"
+  (click)="onSelect($event)"
+  (keydown)="onKeyDown($event)"
+  (mouseenter)="onMouseEnter($event)"
+  (mouseleave)="onMouseLeave($event)"
+>
+  <span class="aia-suggestion-content">
+    <span *ngIf="checked !== undefined && option.is_tappable" class="aia-checkbox" aria-hidden="true" [attr.data-checked]="checked"></span>
+    <!-- The tile keeps a placeholder fill until the picture loads, so a slow
+         or failed load leaves a neutral square rather than a gap. The picture
+         is decorative: the text is the option's accessible name. -->
+    <span
+      *ngIf="imageSrc && collage.length > 1"
+      class="aia-suggestion-image"
+      aria-hidden="true"
+      [attr.data-aia-collage]="collage.length"
+      [attr.data-aia-image-loaded]="collageLoaded ? '' : null"
+    >
+      <img
+        *ngFor="let src of collage"
+        [src]="src"
+        alt=""
+        loading="lazy"
+        decoding="async"
+        referrerpolicy="no-referrer"
+        draggable="false"
+        (load)="onCollageLoad()"
+        (error)="onCollageError($event)"
+      />
+    </span>
+    <span
+      *ngIf="collage.length <= 1 && imageSrc as src"
+      class="aia-suggestion-image"
+      aria-hidden="true"
+      [attr.data-aia-image-loaded]="imageLoaded ? '' : null"
+    >
+      <img
+        [src]="src"
+        alt=""
+        loading="lazy"
+        decoding="async"
+        referrerpolicy="no-referrer"
+        draggable="false"
+        [hidden]="imageFailed"
+        (load)="onImageLoad(src)"
+        (error)="onImageError()"
+      />
+    </span>
+    <span
+      *ngIf="iconHtml"
+      class="aia-suggestion-icon"
+      aria-hidden="true"
+      [innerHTML]="iconHtml"
+    ></span>
+    <span class="aia-suggestion-text"
+      ><ng-container *ngFor="let part of parts; trackBy: trackByIndex"
+        ><strong
+          *ngIf="part.bold; else plain"
+          class="aia-suggestion-match"
+          [attr.data-aia-match-partial]="part.partial ? '' : null"
+          >{{ part.text }}</strong
+        ><ng-template #plain>{{ part.text }}</ng-template></ng-container
+      ><ng-container *ngIf="option.parameterLabel"
+        >{{ " " }}<span class="aia-suggestion-parameter">{{ option.parameterLabel }}</span></ng-container
+      ></span
+    >
+    <span *ngIf="option.tag" class="aia-suggestion-tag">{{ option.tag }}</span>
+    <!-- Part of the row's accessible name, read after the option's text. -->
+    <span *ngIf="countLabel !== null" class="aia-suggestion-count">{{ countLabel }}</span>
+  </span>
+</div>

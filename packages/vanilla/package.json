@@ -1,0 +1,81 @@
+{
+  "name": "@magicx-eng/ai-autocomplete-vanilla",
+  "version": "0.81.2",
+  "description": "Intent-1 for any text box: real-time AI suggestions that guide users to what your product can do, across search, commerce, agents, and more. Framework-agnostic JavaScript/TypeScript SDK with drop-in, dropdown-only, and headless modes.",
+  "homepage": "https://magicx.ai/intent-1/docs/vanilla/getting-started",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/magicx-ai/intent-1-js.git",
+    "directory": "packages/vanilla"
+  },
+  "bugs": {
+    "url": "https://github.com/magicx-ai/intent-1-js/issues",
+    "email": "eng-frontend@magicx.ai"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "REFERENCE.md"
+  ],
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.9.1",
+    "jsdom": "^28.1.0",
+    "msw": "^2.12.10",
+    "tsup": "^8.5.1",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.18"
+  },
+  "keywords": [
+    "javascript",
+    "vanilla-js",
+    "framework-agnostic",
+    "headless",
+    "ai-autocomplete",
+    "intent-1",
+    "autocomplete",
+    "ai",
+    "llm",
+    "ai-search",
+    "search",
+    "search-bar",
+    "site-search",
+    "natural-language-search",
+    "semantic-search",
+    "guided-search",
+    "query-builder",
+    "suggestions",
+    "typeahead",
+    "autosuggest",
+    "combobox",
+    "ecommerce",
+    "product-search",
+    "typescript"
+  ],
+  "author": "MagicX Inc. (https://magicx.ai/intent-1)",
+  "license": "MIT"
+}

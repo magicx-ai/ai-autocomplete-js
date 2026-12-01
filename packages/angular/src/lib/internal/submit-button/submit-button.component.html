@@ -1,0 +1,21 @@
+<button
+  type="button"
+  data-aia-submit=""
+  class="magicx-aia-submit-button"
+  [disabled]="disabled"
+  [attr.data-aia-ready]="ready ? '' : null"
+  [attr.data-aia-submit-state]="busy ? 'busy' : null"
+  [attr.aria-busy]="busy ? 'true' : null"
+  [attr.aria-label]="label"
+  (click)="onClick($event)"
+>
+  <svg width="18" height="18" viewBox="0 0 18 18" fill="none" role="img" [attr.aria-label]="label">
+    <path
+      d="M9 14V4M9 4L4 9M9 4L14 9"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </svg>
+</button>

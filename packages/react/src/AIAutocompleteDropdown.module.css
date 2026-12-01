@@ -1,0 +1,503 @@
+.dropdown {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  /* Widest the panel gets; `none` lets it span the whole field. */
+  max-width: var(--aia-dropdown-max-width, 544px);
+  /* Gap between the input box and the dropdown. Tunable via --aia-dropdown-offset. */
+  margin-top: var(--aia-dropdown-offset, 13px);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  /* The left padding derives from --aia-content-inset-left, the token the
+     input wrapper reads for its own left padding. The option text and the
+     parameter label sit 10px inside this padding edge (the option's padding;
+     the pill bar's list wrapper carries the same 10px — see appearance.css),
+     and the product strip is inset to the same line, so the whole panel's
+     content starts exactly under the typed text. max() keeps the padding at
+     zero (never negative, which CSS would clamp anyway) for a token under
+     10px — the input wrapper floors the token at 10px to match. */
+  padding: 10px 8px 10px max(0px, calc(var(--aia-content-inset-left, 16px) - 10px));
+  overflow: hidden;
+  container-type: inline-size;
+  z-index: 10;
+  opacity: 0;
+  pointer-events: none;
+  /* Closed, the panel rests in place, transparent and softly blurred, so it
+     floats in as a dissolve rather than dropping down (the panel's dissolve
+     motion): out is 280ms on a soft ease back to opacity 0 and a 2px
+     blur. */
+  filter: blur(2px);
+  /* The 220ms beat before closing covers the gap between a keystroke that
+     filters every option away and the next response, so typing never blinks
+     the panel out and back. */
+  /* Closed, the panel keeps its full size (the floating box does not collapse
+     it), so pointer-events: none alone would still leave an invisible box
+     over the page: a descendant that sets pointer-events: auto (the pill row,
+     the scroll arrow) takes taps through it, and it stays in the tab order.
+     visibility: hidden once the fade has run removes it from hit testing and
+     focus; the 0s visibility transition waits out the beat and the fade
+     (220ms + 280ms), so the dissolve still plays. */
+  visibility: hidden;
+  transition:
+    opacity 280ms cubic-bezier(0.25, 0.1, 0.25, 1) 220ms,
+    filter 280ms cubic-bezier(0.25, 0.1, 0.25, 1) 220ms,
+    visibility 0s linear 500ms;
+  /* Solid surface is the default (matches the Figma components). Opt into the
+     frosted-glass look with data-aia-surface="glass". */
+  background: var(--aia-surface, #ffffff);
+  /* No stroke by default: the 1px border stays (transparent) so the
+     geometry does not move; set --aia-dropdown-border to draw one. */
+  border: 1px solid var(--aia-dropdown-border, transparent);
+  border-radius: 9px;
+  /* Flat by default; consumers can set --aia-dropdown-shadow for elevation. */
+  box-shadow: var(--aia-dropdown-shadow, none);
+}
+
+/* A calendar has nothing wide to read, so the whole panel narrows with it —
+   the option grid's 544px cap leaves a month floating in empty panel. The
+   :has() argument is the datepicker's data attribute, which all three packages
+   emit identically; only the panel class differs per copy. */
+.dropdown:has([data-aia-datepicker]) {
+  max-width: var(--aia-date-panel-width, 312px);
+}
+
+/* The time wheel is narrower still — three short wheels and a button. */
+.dropdown:has([data-aia-time-wheel]) {
+  max-width: var(--aia-time-panel-width, 240px);
+}
+
+.dropdown[data-aia-surface="glass"] {
+  background: transparent;
+  border-color: transparent;
+  box-shadow:
+    hsla(0, 0%, 100%, 1) -3.2px -3.2px 3.2px -3.2px inset,
+    hsla(0, 0%, 100%, 1) 6.4px 6.4px 1.6px -8px inset,
+    var(--aia-dropdown-bg, transparent) -6.4px 6.4px 1.6px -8px inset, /* same color as bg */
+    var(--aia-dropdown-bg, transparent) 6.4px -6.4px 1.6px -8px inset, /* same color as bg */
+    hsla(0, 0%, 100%, 0.15) -1.6px 0px 0px -1.6px inset,
+    hsla(0, 0%, 100%, 0.15) 0px -1.6px 0px -1.6px inset,
+    hsla(0, 0%, 100%, 0.3) 0px 1.6px 0px 0px inset,
+    hsla(0, 0%, 100%, 0.3) 1.6px 0px 0px 0px inset,
+    inset 0 0 30px 5px hsla(0, 0%, 0%, 0.05);
+  backdrop-filter: blur(30px);
+}
+
+/* Opening: the panel dissolves in where it sits — opacity and the 2px blur
+   resolve together over 320ms after a 40ms beat — while the option rows
+   cascade in on top of it. */
+.visible {
+  opacity: 1;
+  pointer-events: auto;
+  filter: none;
+  visibility: visible;
+  transition:
+    opacity 320ms cubic-bezier(0.25, 0.1, 0.25, 1) 40ms,
+    filter 320ms cubic-bezier(0.25, 0.1, 0.25, 1) 40ms,
+    visibility 0s;
+}
+
+/* "More below" scroll arrow — see the core's render/scrollArrow.ts.
+   A bare down chevron at the bottom-centre of the option list, shown while
+   there is more to scroll to — no disc, border or shadow around it. It rests
+   just above the grid's reserved band, or — when a product strip follows the
+   grid — centred on the strip's "Items" label row, off the last option row
+   (--aia-scroll-arrow-bottom is measured and set inline by the controller so
+   it tracks the layout). It never travels with the scroll: the controller toggles
+   data-aia-visible and the only thing that transitions is opacity — a slow,
+   even second in and the same second out. Its one motion is an idle bob, a few
+   pixels up and back over a couple of seconds, running all the time so a fade
+   never restarts it mid-stroke. z-index 4 puts it over the option rows and the
+   footer (z-index 3), whose opaque fade plate would otherwise bury it.
+   Declarations mirror vanilla's .magicx-aia-scroll-arrow and Angular's copy —
+   change all three in the same commit. */
+.scrollArrow {
+  position: absolute;
+  left: 50%;
+  bottom: var(--aia-scroll-arrow-bottom, 8px);
+  /* Above the footer (z-index 3): its fade plate is opaque on desktop and
+     would otherwise bury the chevron, which sits half over it by design. */
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: 0 0 0 -16px;
+  padding: 0;
+  /* Just the chevron: the 32px box is the hit target, nothing is drawn on it. */
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(
+    --aia-scroll-arrow-color,
+    var(--aia-option-color, var(--aia-color-text-muted, #c1c4cb))
+  );
+  box-shadow: none;
+  cursor: pointer;
+  pointer-events: none;
+  /* Hidden: transparent, in place. Only opacity ever transitions, so the
+     chevron cannot travel. One second each way — SCROLL_ARROW_FADE_MS in
+     scrollArrow.ts documents this number; change both together. */
+  opacity: 0;
+  transition: opacity 1000ms cubic-bezier(0.4, 0, 0.2, 1);
+  /* The idle bob: 3px up and back, eased both ways, always running. */
+  animation: magicx-aia-scroll-arrow-bob 2600ms ease-in-out infinite;
+}
+
+@keyframes magicx-aia-scroll-arrow-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.scrollArrow[data-aia-visible] {
+  pointer-events: auto;
+  opacity: 1;
+}
+
+/* Visible but not yet armed: the arrow is disabled for the length of its
+   fade-in (scrollArrow.ts — a native button appearing clickable cancels an
+   iOS tap in flight). No pointer cursor over a button that takes no click. */
+.scrollArrow:disabled {
+  cursor: default;
+}
+
+/* The chevron's size and paint by class — a page's `svg { … }` type rule
+   would otherwise beat its presentation attributes. */
+.scrollArrow svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+}
+.scrollArrow svg path {
+  fill: none;
+  stroke: currentColor;
+}
+
+.scrollArrow:hover {
+  color: var(
+    --aia-scroll-arrow-color-hover,
+    var(--aia-option-color-selected, var(--aia-color-text-default, #fff))
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scrollArrow,
+  .dropdown {
+    animation-duration: 0s;
+    animation-delay: 0s;
+    transition-duration: 0s;
+    transition-delay: 0s;
+  }
+}
+
+/* The dropdown container owns the 10px/8px edge padding and the 8px section
+   gaps (matching Figma); the pill row adds none. The horizontal scroll + fade
+   live on the inner .pillScroll wrapper, NOT the bar itself: the trailing skip
+   button is the bar's other child, and a mask on the bar would fade it out
+   along with the overflowing pills it's meant to sit beside. */
+.pillBar {
+  overflow: hidden;
+}
+
+/* Scrollable region for the pills. The appearance layer's
+   `[data-aia-pillbar] > span` rule lands here (10px inline padding aligning
+   the param label with the option text), so the inner PillList span must not
+   add its own base padding on top — see the child rule below. */
+.pillScroll {
+  display: inline-flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 48px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 48px), transparent 100%);
+}
+
+.pillScroll > span {
+  padding-inline: 0;
+}
+
+.pillScroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Trailing "skip" button — dismisses the active pill, same action as pressing
+   → at the end of the input. Pinned at the bar's far edge (auto inline-start
+   margin), outside the masked scroller. Typography follows the footer hint
+   (quiet chrome), not the pills. Declarations mirror `.magicx-aia-skip` in the
+   vanilla stylesheet — change both in the same commit. */
+.skip {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: auto;
+  flex-shrink: 0;
+  padding: 5px 8px;
+  border: none;
+  /* Matches the completed-param chip radius, so the hover fill reads as a
+     soft rectangle rather than a capsule. */
+  border-radius: 6px;
+  background: transparent;
+  font-family: inherit;
+  font-size: var(--aia-skip-font-size, 13.5px);
+  line-height: 18px;
+  color: var(--aia-skip-color, var(--aia-footer-hint-color, #505050));
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    color 150ms ease-out,
+    background-color 150ms ease-out,
+    opacity 160ms ease-out;
+}
+
+.skip:hover {
+  color: var(--aia-skip-color-hover, var(--aia-pill-color, var(--aia-color-text-muted, #c1c4cb)));
+  /* Same fill as a highlighted option row (--aia-option-bg), so the hover
+     reads with the dropdown's own hover language and stays visible on both
+     mode surfaces. */
+  background: var(--aia-skip-hover-bg, var(--aia-option-bg, transparent));
+}
+
+/* Disabled while a request is in flight (and in the press window after a
+   pick, which always starts one): it fades out with the options and back in
+   when the response lands. */
+.skip:disabled {
+  pointer-events: none;
+  cursor: default;
+  /* 0.01, never 0: iOS reads exactly 0 as hidden, and this button is
+     re-enabled in place, so a tap in flight would be cancelled. */
+  opacity: 0.01;
+}
+
+/* --- Fallback loading space (only when no pills/options are cached) ---
+   Holds the box's height while a request is in flight; nothing is drawn. */
+.skeletonBars {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 7px 8px;
+  visibility: hidden;
+}
+
+.skeletonBar {
+  display: block;
+  height: 14px;
+}
+
+/* A picker with its own Done button (multi-select, time wheel) ends on that
+   button: the footer is not shown under it. */
+.dropdown:has([data-aia-multi-done]) [data-aia-footer],
+.dropdown:has([data-aia-time-wheel]) [data-aia-footer] {
+  display: none;
+}
+
+/* The multi-select Done button: the time wheel's Done, full width. */
+.multiDone {
+  display: block;
+  /* As wide as the widest option (set by fitMultiSelectDone), never
+     narrower than the minimum nor wider than the panel. */
+  width: var(--aia-multi-done-width, var(--aia-multi-done-fit, 100%));
+  min-width: min(var(--aia-multi-done-min-width, 120px), 100%);
+  max-width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 12px;
+  background: var(--aia-multi-done-bg, var(--aia-done-bg, #e4e8f0));
+  color: var(--aia-multi-done-color, var(--aia-done-color, #2a3150));
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  cursor: pointer;
+  transition: background-color 150ms ease-out;
+}
+
+.multiDone:hover {
+  background: var(--aia-multi-done-bg-hover, var(--aia-done-bg-hover, #d8dde8));
+}
+
+/* With a "See all results" button in the same panel, that button is the
+   filled one: Done drops its fill so the panel does not end on two solid
+   bars (vanilla's styles.css explains the two tokens). */
+.dropdown:has([data-aia-see-all]) .multiDone:not(:hover) {
+  background: var(--aia-multi-done-bg-beside-see-all, transparent);
+  color: var(--aia-multi-done-color-beside-see-all, var(--aia-option-color-selected, #2a3150));
+}
+
+/* --- See all results (opt-in: `seeAllResults`) ---
+   A button under the products that submits the query: near-black in light
+   mode, the confirm gray in dark (appearance.css sets both). The same box as
+   the multi-select Done above it. Declarations match vanilla's styles.css
+   (seeAllResultsParity.test.ts). */
+.seeAllRow {
+  padding: 4px 0 0;
+}
+
+.seeAll {
+  display: block;
+  width: 100%;
+  min-height: var(--aia-see-all-height, 48px);
+  padding: 0 16px;
+  border: none;
+  border-radius: var(--aia-see-all-radius, 12px);
+  background: var(--aia-see-all-bg, #2b2b2b);
+  color: var(--aia-see-all-color, #ffffff);
+  font-family: inherit;
+  font-size: var(--aia-see-all-font-size, 16px);
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 150ms ease-out;
+}
+
+.seeAll:hover {
+  background: var(--aia-see-all-bg-hover, #3d3d3d);
+}
+
+/* A submit in progress: the add-to-cart button's spinning arc turns beside
+   the label, in the label's colour, until the page the submit opens takes
+   over. Its margins cancel its width and its height at any
+   --aia-spinner-size, so it takes no room in the line: the label stays where
+   it was and the button keeps its size. A slower turn under reduced motion. The state sits
+   in :where(), so a page's own rule on the attribute restyles or hides it. */
+.seeAll:where([data-aia-see-all-state="busy"])::after {
+  content: "";
+  display: inline-block;
+  margin: calc(var(--aia-spinner-size, 16px) / -2) calc(-8px - var(--aia-spinner-size, 16px))
+    calc(var(--aia-spinner-size, 16px) / -2) 8px;
+  vertical-align: middle;
+  box-sizing: border-box;
+  width: var(--aia-spinner-size, 16px);
+  height: var(--aia-spinner-size, 16px);
+  border: var(--aia-spinner-width, 2px) solid var(--aia-see-all-spinner-color, currentColor);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: seeAllSpin 0.8s linear infinite;
+}
+
+@keyframes seeAllSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seeAll:where([data-aia-see-all-state="busy"])::after {
+    animation-duration: 2s;
+  }
+}
+
+/* The open panel's leaving ghost (panelMorph.ts) is a frozen copy of the
+   last step: the rows' own entrance must not replay in it while it fades. */
+.dropdown :global(.magicx-aia-panel-ghost),
+.dropdown :global(.magicx-aia-panel-ghost *) {
+  /* biome-ignore lint/complexity/noImportantStyles: the copy must not replay the rows' own motion */
+  animation: none !important;
+  /* biome-ignore lint/complexity/noImportantStyles: the copy must not replay the rows' own motion */
+  transition: none !important;
+  /* biome-ignore lint/complexity/noImportantStyles: a row's own pointer-events: auto must not make the leaving copy catch taps */
+  pointer-events: none !important;
+}
+
+/* Classic options box (optionsStyle: "classic"): the panel as it was
+   before the floating box: it unfolds out of the input with a stroke, at
+   full size. Generated from the values the floating-box changes replaced;
+   keep in step across the vanilla, React and Angular copies. */
+:global(:where([data-aia-options-style="classic"])) .dropdown {
+  filter: none;
+  /* Closed, the panel is only squashed (scaleY), which leaves it in hit
+     testing and the tab order. Hidden once the 400ms fade has run, as the
+     floating box is; the open rule shows it again at once. */
+  visibility: hidden;
+  transition:
+    opacity 400ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0s 400ms,
+    visibility 0s linear 400ms;
+  border: 1px solid var(--aia-dropdown-border, rgba(231, 231, 231, 0.5));
+  transform-origin: 50% 0;
+  transform: scaleY(var(--aia-dropdown-reveal-scale, 0.02));
+}
+:global(:where([data-aia-options-style="classic"])) .visible {
+  filter: none;
+  visibility: visible;
+  transition:
+    opacity 100ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 320ms cubic-bezier(0.22, 1.28, 0.36, 1),
+    visibility 0s;
+  transform: scaleY(1);
+}
+:global(:where([data-aia-options-style="classic"])) .skip {
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: var(--aia-skip-font-size, 13.5px);
+  line-height: 18px;
+}
+/* Reduced motion still wins over the classic transitions above. */
+@media (prefers-reduced-motion: reduce) {
+  :global(:where([data-aia-options-style="classic"])) .dropdown,
+  :global(:where([data-aia-options-style="classic"])) .visible {
+    transition-duration: 0s;
+    transition-delay: 0s;
+  }
+}
+
+/* The multi-select Done row stays mounted while a request loads, so it leaves
+   and returns with the options on the same 160ms instead of standing at full
+   strength over rows that are gone (vanilla's styles.css does the same). */
+.dropdown[data-aia-loading] [data-aia-multi-actions] {
+  pointer-events: none;
+  animation: multiActionsLoadingOut 160ms ease-in forwards;
+}
+
+.dropdown:not([data-aia-loading]) [data-aia-multi-actions] {
+  animation: multiActionsFadeIn 160ms ease-out;
+}
+
+/* "See all results" leaves and returns with the options the same way. */
+.dropdown[data-aia-loading] [data-aia-see-all] {
+  pointer-events: none;
+  animation: seeAllLoadingOut 160ms ease-in forwards;
+}
+
+.dropdown:not([data-aia-loading]) [data-aia-see-all] {
+  animation: seeAllFadeIn 160ms ease-out;
+}
+
+/* Ends and starts a hair above zero: iOS cancels a tap on an element at 0. */
+@keyframes seeAllLoadingOut {
+  to {
+    opacity: 0.01;
+  }
+}
+
+@keyframes seeAllFadeIn {
+  from {
+    opacity: 0.01;
+  }
+}
+
+@keyframes multiActionsLoadingOut {
+  to {
+    opacity: 0.01;
+  }
+}
+
+@keyframes multiActionsFadeIn {
+  from {
+    opacity: 0.01;
+  }
+  to {
+    opacity: 1;
+  }
+}

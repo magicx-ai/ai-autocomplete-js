@@ -1,0 +1,13 @@
+<div
+  #grid
+  class="aia-grid"
+  [attr.data-scroll]="scroll ? '' : null"
+  [attr.data-aia-group]="group ?? null"
+  [style.--aia-grid-min]="min"
+  [style.--aia-grid-max]="max"
+  [style.--aia-grid-gap]="gap"
+  [style.--aia-grid-max-height]="maxHeight"
+  [style.grid-template-columns]="templateColumns"
+>
+  <ng-content></ng-content>
+</div>

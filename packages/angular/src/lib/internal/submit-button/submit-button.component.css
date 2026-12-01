@@ -1,0 +1,93 @@
+.magicx-aia-submit-button {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: var(--aia-submit-bg, var(--aia-color-text-default, #fff));
+  color: var(--aia-submit-color, var(--aia-color-bg-default, #000));
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition:
+    opacity 0.2s ease,
+    background-color 250ms ease,
+    transform 250ms ease;
+}
+
+/* Size and paint by class as well as by attribute: a presentation attribute
+   has no specificity, so a page's `svg { width: 100%; fill: currentColor }`
+   would otherwise resize the arrow and fill it solid — the consumer-isolation
+   reset leaves inline SVG alone. A class rule outranks any type selector. */
+.magicx-aia-submit-button svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  /* The root draws nothing and the path pins its own stroke, but a page's
+     `svg { stroke: … }` would otherwise still land here; say none, as the
+     markup does. */
+  stroke: none;
+}
+.magicx-aia-submit-button svg path {
+  fill: none;
+  stroke: currentColor;
+}
+
+.magicx-aia-submit-button:hover {
+  opacity: 0.85;
+}
+
+.magicx-aia-submit-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Ready: the request is complete, so the button lifts slightly and takes its
+   ready color (--aia-submit-bg-ready, defaulting to the normal one). The state
+   sits in :where() so a theme's own `.x .magicx-aia-submit { background }`
+   still wins. */
+.magicx-aia-submit-button:where([data-aia-ready]:not(:disabled)) {
+  background: var(--aia-submit-bg-ready, var(--aia-submit-bg, var(--aia-color-text-default, #fff)));
+  transform: scale(1.08);
+}
+
+/* A submit in progress (Enter, this button, "See all results"): the arrow
+   gives way to the spinning arc the add-to-cart button shows, in the arrow's
+   colour, until the page the submit opens takes over. The button keeps its
+   size and stays enabled; a press is ignored. A slower turn under reduced
+   motion: it is the only sign the submit took. The state sits in :where(),
+   so a page's own rule on the attribute restyles or hides it. */
+.magicx-aia-submit-button:where([data-aia-submit-state="busy"]) svg {
+  display: none;
+}
+
+.magicx-aia-submit-button:where([data-aia-submit-state="busy"])::after {
+  content: "";
+  box-sizing: border-box;
+  width: var(--aia-spinner-size, 16px);
+  height: var(--aia-spinner-size, 16px);
+  border: var(--aia-spinner-width, 2px) solid var(--aia-submit-spinner-color, currentColor);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: magicx-aia-submit-spin 0.8s linear infinite;
+}
+
+@keyframes magicx-aia-submit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .magicx-aia-submit-button:where([data-aia-submit-state="busy"])::after {
+    animation-duration: 2s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .magicx-aia-submit-button {
+    transition: none;
+  }
+}

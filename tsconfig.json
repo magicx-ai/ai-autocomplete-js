@@ -1,0 +1,9 @@
+{
+  "files": [],
+  "include": [],
+  "references": [
+    { "path": "./packages/vanilla" },
+    { "path": "./packages/react" },
+    { "path": "./packages/angular/tsconfig.lib.json" }
+  ]
+}

@@ -1,0 +1,140 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  # Allow manual re-runs from the Actions UI (e.g., after a transient
+  # npm registry error or to publish a previously-failed package
+  # without making a no-op commit to main).
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    # `contents: write` + `pull-requests: write` — changesets/action pushes
+    # commits, opens the "Version Packages" PR, and creates GitHub releases.
+    # `id-token: write` — required for npm Trusted Publishing (OIDC). The
+    # publish step requests a short-lived ID token from GitHub's identity
+    # provider and presents it to npm. Each package on npm must have a
+    # trusted publisher configured pointing at this repo + workflow file.
+    # See: https://docs.npmjs.com/trusted-publishers
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Full history so changeset can detect un-versioned changes.
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'pnpm'
+          registry-url: 'https://registry.npmjs.org'
+
+      - run: pnpm install --frozen-lockfile
+
+      # Which of changesets/action's two paths is this run on? It versions
+      # when there are pending changesets and publishes when there are none,
+      # so decide the same way it does and gate the checks below to match.
+      #
+      # `.changeset/` holds one `*.md` per pending changeset alongside two
+      # permanent files: `README.md` (excluded here) and `config.json` (not
+      # `.md`, so never matched).
+      - name: Which path is this run on?
+        id: path
+        run: |
+          # Fail loudly rather than guessing. `find` on a missing directory
+          # writes to stderr and exits 1, but the enclosing `[ -n "$(...)" ]`
+          # discards that exit code, so without this check a missing
+          # `.changeset/` would silently read as "no pending changesets" —
+          # the publish branch, which skips every check.
+          [ -d .changeset ] || { echo "::error::.changeset/ is missing — cannot tell a versioning run from a publish run."; exit 1; }
+          if [ -n "$(find .changeset -maxdepth 1 -name '*.md' ! -name 'README.md' -print -quit)" ]; then
+            echo "Pending changesets found — versioning path, running full checks."
+            echo "pending=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No pending changesets — publish path, skipping checks already run on the versioning run."
+            echo "pending=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # ---------------------------------------------------------------------
+      # Versioning path (pending changesets): full checks before the "chore:
+      # version packages" PR is opened or updated. This is the run that vets
+      # the code — the publish path below ships exactly this commit plus the
+      # version/CHANGELOG bumps that PR adds, so it does not re-check.
+      # ---------------------------------------------------------------------
+      - name: Lint
+        if: steps.path.outputs.pending == 'true'
+        run: pnpm lint
+
+      # Build must precede test + typecheck — both resolve the
+      # workspace `@magicx-eng/ai-autocomplete-vanilla` dep through
+      # vanilla's `dist/` (which holds the .js and .d.ts entry
+      # points). Without a prior build, vite/vitest and tsc fail to
+      # resolve the dep.
+      - name: Build
+        if: steps.path.outputs.pending == 'true'
+        run: pnpm -r build
+
+      - name: Test
+        if: steps.path.outputs.pending == 'true'
+        run: pnpm -r test
+
+      - name: Typecheck
+        if: steps.path.outputs.pending == 'true'
+        run: pnpm typecheck
+
+      # ---------------------------------------------------------------------
+      # Publish path (no pending changesets): no lint / test / typecheck —
+      # they ran on the versioning run above, and merging the version PR adds
+      # only `package.json` version bumps and `CHANGELOG.md` entries on top of
+      # that already-checked commit. Skipping them is the whole point: it is
+      # what stops a version-PR merge from costing a second full suite before
+      # anything reaches npm.
+      #
+      # The build is NOT skippable here even though it is not a check. No
+      # published package has a prepack/prepublishOnly hook, and all three
+      # depend on `dist/` already existing, by two different mechanisms:
+      # vanilla and react ship `files: ["dist"]`, so `changeset publish` would
+      # upload tarballs with no `dist/` at all; angular publishes from
+      # `publishConfig.directory: "dist"` (ng-packagr writes its own manifest
+      # in there), so the publish would fail outright with the directory
+      # missing. Scoped to `packages/*` — the three playground apps under
+      # `apps/` are never published.
+      # ---------------------------------------------------------------------
+      - name: Build for publish
+        if: steps.path.outputs.pending != 'true'
+        run: pnpm --filter './packages/*' build
+
+      # If there are pending changesets, this opens (or updates) a "Version
+      # Packages" PR that bumps versions and updates CHANGELOGs. When that PR
+      # is merged, this same step publishes the bumped packages to npm.
+      #
+      # Auth: npm Trusted Publishing (OIDC). No NPM_TOKEN secret is set or
+      # needed — `pnpm publish` requests a short-lived token from npm using
+      # the OIDC JWT minted via `id-token: write` above. npm verifies the
+      # JWT against the trusted publisher config on each package
+      # (org=magicx-ai, repo=intent-1-js, workflow=release.yml)
+      # and issues a publish token scoped to this run. Provenance
+      # attestations are generated automatically.
+      - name: Create release PR or publish
+        # Pinned to a specific release for supply-chain safety. Bump
+        # intentionally — review release notes before moving the tag.
+        uses: changesets/action@v1.4.9
+        with:
+          publish: pnpm release
+          version: pnpm version-packages
+          commit: 'chore: version packages'
+          title: 'chore: version packages'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

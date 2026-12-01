@@ -1,0 +1,171 @@
+/* Mirrors packages/react/src/components/PillList.module.css verbatim. */
+
+.aia-pill-list {
+  position: relative;
+  z-index: 1;
+  pointer-events: auto;
+  display: inline-flex;
+  gap: 7px;
+  padding: 0 8px;
+  align-items: center;
+  vertical-align: middle;
+}
+
+/* ParamPill (Figma "ParamPill") — unfilled suggestion pill: transparent fill,
+   no outline. ~28px via 6px padding + 14px text + the 1px border (border-box).
+   The border is kept as a 1px transparent line so the box stays the same size
+   as it was when the outline was dashed. */
+.aia-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--aia-pill-color, var(--aia-color-text-muted, #c1c4cb));
+  font-family: inherit;
+  /* Param labels read as small-caps section headers: distinctly smaller than
+     the options they head (0.8× the pill knob), uppercased, and letter-spaced. */
+  font-size: calc(var(--aia-pill-font-size, 14px) * 0.8);
+  font-weight: 600;
+  line-height: normal;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  white-space: nowrap;
+  /* The positional opacity ramp, set inline per pill as a custom property so
+     a rule can read the live label at full strength without !important. */
+  opacity: var(--aia-pill-opacity, 1);
+  animation: aiaPillFadeIn 400ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.aia-pill-rounded {
+  border-radius: 999px;
+}
+
+/* Smart Suggestion header: the question label's type, with a sparkle after
+   it, over the completions of the word being typed or on a question the server
+   marks. When it appears a glint of the accent sweeps the text twice and the
+   sparkle twinkles as each lands. Only the header over completions
+   ("header") takes no pointer: a marked question is tapped like any pill. */
+.aia-pill[data-aia-smart-suggestion] {
+  gap: 0.35em;
+}
+
+.aia-pill[data-aia-smart-suggestion="header"] {
+  cursor: default;
+}
+
+.aia-smart-suggestion-text {
+  background:
+    linear-gradient(
+      105deg,
+      var(--aia-pill-color, var(--aia-color-text-muted, #c1c4cb)) 34%,
+      var(--aia-smart-suggestion-accent, #b84549) 44%,
+      var(--aia-smart-suggestion-glint, #f3c4c5) 50%,
+      var(--aia-smart-suggestion-accent, #b84549) 56%,
+      var(--aia-pill-color, var(--aia-color-text-muted, #c1c4cb)) 66%
+    )
+    100% 0 / 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: aiaSmartSuggestion-shimmer 2.5s ease-in-out 2;
+}
+
+.aia-smart-suggestion-sparkle {
+  display: inline-flex;
+  color: var(--aia-smart-suggestion-accent, #b84549);
+}
+
+.aia-smart-suggestion-sparkle .aia-sparkle-large,
+.aia-smart-suggestion-sparkle .aia-sparkle-small {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: aiaSmartSuggestion-sparkle 2.5s ease-in-out 2;
+}
+
+.aia-smart-suggestion-sparkle .aia-sparkle-small {
+  animation-name: aiaSmartSuggestion-sparkle-small;
+}
+
+@keyframes aiaSmartSuggestion-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  60%,
+  100% {
+    background-position: 0 0;
+  }
+}
+
+@keyframes aiaSmartSuggestion-sparkle {
+  0%,
+  45%,
+  75%,
+  100% {
+    transform: scale(1);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+}
+
+@keyframes aiaSmartSuggestion-sparkle-small {
+  0%,
+  45%,
+  75%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  60% {
+    transform: scale(1.5);
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aia-smart-suggestion-text,
+  .aia-smart-suggestion-sparkle .aia-sparkle-large,
+  .aia-smart-suggestion-sparkle .aia-sparkle-small {
+    animation: none;
+  }
+}
+
+/* Forced colours drop the background-clip paint, so the text is drawn plainly. */
+@media (forced-colors: active) {
+  .aia-smart-suggestion-text {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    animation: none;
+  }
+}
+
+/* Loading — a pill kept from the last response fades out while the next one
+   is fetched; a placeholder pill (no cached pills) only holds its space. */
+.aia-pill-skeleton {
+  pointer-events: none;
+  cursor: default;
+  animation: aiaPillLoadingOut 160ms ease-in forwards;
+}
+
+.aia-pill-skeleton[data-aia-pill-skeleton] {
+  visibility: hidden;
+  animation: none;
+}
+
+/* Ends a hair above zero, like magicx-aia-fadeIn starts: a pill kept by key
+   is re-enabled in place, and iOS cancels a tap on an element leaving 0. */
+@keyframes aiaPillLoadingOut {
+  to {
+    opacity: 0.01;
+  }
+}
+
+@keyframes aiaPillFadeIn {
+  from {
+    opacity: 0;
+  }
+}

@@ -1,0 +1,148 @@
+/* The footer adds its own 8px horizontal inset so it stays clear of the
+   dropdown's rounded edges. The top inset (--aia-footer-gap) adds breathing
+   room above the hint/branding row so the footer doesn't butt against the last
+   option row — additive to the dropdown's 8px section gap. */
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  /* No right inset: the brand pill's own padding (below) supplies it, so the
+     badge sits as far from the right edge as it does from the bottom — 12px
+     both ways (dropdown padding 10 + pill 2 down, dropdown padding 8 + pill 4
+     across). */
+  padding: var(--aia-footer-gap, 12px) 0 0 8px;
+  /* The fade itself lives in appearance.css, on the footer's background.
+     Paints above the rows it covers: option content sits at z-index 2 (see
+     SuggestionItem.module.css) in this same stacking context, so anything
+     lower would end up *behind* the rows. */
+  position: relative;
+  z-index: 3;
+  /* Sitting on top of the list would otherwise swallow clicks and hovers on
+     the rows scrolling under it — only the branding link needs to be hit. */
+  pointer-events: none;
+}
+
+/* The hint / branding row is at least --aia-footer-row-height tall, the
+   height the footer band under the options grid reserves for it
+   (appearance.css). The badge is normally the row's tallest item and holds it
+   there; without it — a consumer hiding the brand link, or a phone, where the
+   keyboard hint is hidden too — the row shrank to the hint's 22px or to
+   nothing, the footer's plate stopped short of the band and the rows scrolling
+   under it showed below the footer (on a phone, the grid ran past the
+   dropdown's bottom edge). The product strip zeroes the band and this floor
+   with it (--aia-footer-row-min-height, appearance.css). */
+.row {
+  min-height: var(--aia-footer-row-min-height, var(--aia-footer-row-height, 23px));
+}
+
+.hintGroup {
+  min-width: 0;
+}
+
+/* Re-enabled over the footer's `pointer-events: none`: both groups are visible
+   chips sitting on the scroll band, so a click on one must land on the chip
+   rather than falling through to the option row behind it. */
+.hintGroup,
+.brandLink {
+  pointer-events: auto;
+}
+
+.brandLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: opacity 150ms ease-out;
+}
+
+/* The two content groups carry a solid surface fill so the keyboard hint and
+   the AI-Autocomplete badge stay fully legible over whatever option row is
+   scrolling behind the footer. The inline padding keeps the fill from hugging
+   the glyphs. --aia-footer-chip-bg resolves to `transparent` on the glass
+   surface, where there's no solid color to fill with. */
+.hintGroup,
+.brandLink {
+  /* Mixed here rather than declared on the container: a custom property
+     substitutes var() on the element its declaration applies to, so a mix
+     computed upstream would freeze the *theme's* surface and miss a
+     dropdown-level --aia-surface retint. Computed on the footer, it picks up
+     whichever ancestor set the surface. --aia-footer-chip-bg stays the
+     override hook — consumers set it, and the glass surface zeroes it. */
+  background: var(
+    --aia-footer-chip-bg,
+    color-mix(in srgb, var(--aia-surface, #ffffff) 65%, transparent)
+  );
+  padding-inline: 4px;
+  border-radius: 6px;
+}
+
+/* The brand sits at the right edge where option rows scroll under the fade, so
+   "AI" was getting clipped / washed out. Give the whole brand its own opaque,
+   fully-rounded surface pill so it always reads clearly over the fade. Declared
+   after the shared .hintGroup/.brandLink chip rule so it wins. */
+.brandLink {
+  background: var(--aia-footer-brand-pill-bg, var(--aia-surface, #ffffff));
+  border-radius: 999px;
+  padding: 2px 4px;
+  gap: 4px;
+}
+
+.brandLink:hover {
+  opacity: 0.7;
+}
+
+.key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 22px;
+  padding: 2px 6px;
+  border: 0.5px solid var(--aia-footer-hint-color, #505050);
+  border-radius: 5px;
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 18px;
+  color: var(--aia-footer-hint-color, #505050);
+}
+
+.hint {
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 18px;
+  color: var(--aia-footer-hint-color, #505050);
+}
+
+.brand {
+  font-family: inherit;
+  font-size: 10px;
+  line-height: 18px;
+  color: var(--aia-footer-brand-color, #b0b0b0);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  height: var(--aia-footer-row-height, 23px);
+  padding: 2.5px 5.5px;
+  border: 0.5px solid var(--aia-footer-badge-border, rgba(189, 189, 189, 0.51));
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 10px;
+  line-height: 18px;
+  color: var(--aia-footer-brand-color, #b0b0b0);
+}
+
+/* Mobile footer variant (Figma "Mobile"): on phone-width viewports drop the
+   keyboard hint ("tab to select" is meaningless on touch), leaving only the
+   AI-Autocomplete brand pinned to the right. */
+@media (max-width: 768px) {
+  .hintGroup {
+    display: none;
+  }
+  .row {
+    justify-content: flex-end;
+  }
+}

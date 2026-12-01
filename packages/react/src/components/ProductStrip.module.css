@@ -1,0 +1,627 @@
+/* Product strip — the React counterpart of the vanilla core's strip rules
+   (packages/vanilla/src/styles.css). Same tokens, same defaults, so a consumer
+   theming one package sees the same result in the other.
+
+   Nothing here is allowed to say `color: inherit`: the dropdown paints a
+   background but never sets a `color`, so an inheriting node would pick up the
+   HOST PAGE's text colour and render black text on a dark panel. For the same
+   reason there is no `prefers-color-scheme` rule in this file — the panel's
+   darkness comes from --aia-surface, which is independent of the OS setting. */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  /* The option text sits 10px inside the dropdown's padding edge (the
+     option's own padding), so the section carries the same 10px and its
+     label lands on the option text's left edge — which the dropdown in turn
+     places under the typed text (--aia-content-inset-left). */
+  padding: 0 10px;
+  min-width: 0;
+}
+
+.label {
+  font-family: inherit;
+  font-size: var(--aia-products-label-font-size, 11px);
+  font-weight: 500;
+  line-height: 18px;
+  letter-spacing: 0.02em;
+  color: var(
+    --aia-products-label-color,
+    var(--aia-option-color, var(--aia-color-text-muted, #c1c4cb))
+  );
+}
+
+/* The scroll container. Horizontal overflow is confined here — the dropdown
+   itself is `overflow: hidden`, so the page can never gain a sideways
+   scrollbar no matter how many cards there are. `overscroll-behavior-x` stops
+   a trackpad fling at either end from chaining out to the page. */
+.row {
+  display: flex;
+  gap: var(--aia-product-gap, 8px);
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  padding-bottom: 2px;
+  /* Pull the row out by the card's own 6px padding so the first card's
+     image tile — not its hover fill — starts on the label's left edge, the
+     same way the option's highlight fill hangs outside its text. */
+  margin-inline: -6px;
+  /* Hide the scrollbar chrome across all three engines while leaving the box
+     scrollable by trackpad, touch and keyboard. A mouse wheel is vertical and
+     would otherwise have no way through a row with no scrollbar to grab, so
+     ProductStrip.tsx binds the vanilla package's attachProductRowWheel on the
+     row to turn a wheel over it into sideways travel. */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.row::-webkit-scrollbar {
+  display: none;
+}
+
+.card {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: var(--aia-product-card-width, 116px);
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--aia-product-bg, transparent);
+  /* Explicit, never inherited — see the file header. */
+  color: var(--aia-option-color, var(--aia-color-text-muted, #c1c4cb));
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+  /* The sold-out badge is positioned against the card. */
+  position: relative;
+}
+
+.card:hover {
+  background: var(--aia-product-bg-active, var(--aia-option-bg, transparent));
+}
+
+/* Focus is the only cue a keyboard user gets, so it is a real ring rather than
+   a background change. Drawn INSIDE the card (negative offset): the row is a
+   scroll container with clipped overflow, so an outset ring is cut off on the
+   first and last cards and on every card's top and bottom edge. */
+.card:focus-visible {
+  outline: 2px solid var(--aia-product-focus-ring, var(--aia-option-color-selected, currentColor));
+  outline-offset: -2px;
+}
+
+/* Square media tile. aspect-ratio (not a fixed height) keeps it square at any
+   --aia-product-card-width a consumer sets. The fill is the placeholder: it
+   shows across the whole tile until the photo paints (a photo's size isn't
+   known before it loads), and behind both fallback tiles. */
+.media {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--aia-product-media-bg, var(--aia-skeleton-bg, rgba(189, 189, 189, 0.25)));
+}
+
+/* Once the photo has loaded the placeholder steps aside: a contained photo
+   that doesn't fill the tile sits on the panel's own background rather than
+   on a grey box. The renderer sets the attribute from the photo's `load`
+   event. */
+.media[data-aia-image-loaded] {
+  background: transparent;
+}
+
+/* `contain`, not `cover`: catalog photos come in any aspect ratio, and a
+   square crop cuts the top and bottom off a tall one (a gallon jug). The
+   picture fills the tile's height and takes only the width its ratio needs,
+   centred, so a tall picture's box is the picture itself and its own corner
+   radius rounds it. A wide one is clamped to the tile's width and contained
+   inside it; a square one fills the tile. */
+.image {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: 100%;
+  margin: 0 auto;
+  border-radius: var(--aia-product-image-radius, 8px);
+  object-fit: contain;
+}
+
+/* Placeholder tile for a product with no image — a storefront pictogram on
+   the same media fill, so a card without art reads as "no photo" instead of
+   broken. The pictogram is inlined as a data URI so the placeholder needs no
+   network and no asset pipeline; --aia-product-placeholder-image swaps it. */
+.media:where([data-aia-product-initial]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--aia-product-title-color, var(--aia-option-color-selected, currentColor));
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.media[data-aia-product-placeholder]::after {
+  content: "";
+  position: absolute;
+  inset: 22%;
+  background:
+    var(
+      --aia-product-placeholder-image,
+      url("data:image/svg+xml,%3Csvg viewBox='0 -0.5 32 32' fill-rule='evenodd' xmlns='http://www.w3.org/2000/svg'%3E%3Cg transform='matrix(1,0,0,1,-384,-144)'%3E%3Cg transform='matrix(0.875,0,0,0.875,90.25,19.125)'%3E%3Cpath d='M340.924,147.74C341.224,146.789 342.107,146.143 343.104,146.143C347.705,146.143 360.491,146.143 364.985,146.143C365.965,146.143 366.836,146.768 367.15,147.697C368.119,150.386 370,155.73 370,157C370,159.208 368.208,161 366,161C363.792,161 362,159.208 362,157C362,159.208 360.208,161 358,161C355.792,161 354,159.208 354,157C354,159.208 352.208,161 350,161C347.792,161 346,159.208 346,157C346,159.208 344.208,161 342,161C340.53,161 339.244,160.205 338.549,159.022C338.057,158.185 337.944,157.179 338.236,156.254C338.787,154.507 340.172,150.121 340.924,147.74Z' fill='%2390e0ef'%3E%3C/path%3E%3C/g%3E%3Cg transform='matrix(1,0,0,1.32454,48,-56.1457)'%3E%3Cpath d='M341.026,160.675C341.026,160.675 341.01,168.196 341.003,171.488C341.002,171.889 341.213,172.273 341.588,172.557C341.963,172.841 342.472,173 343.003,173C347.188,173 356.817,173 361,173C361.53,173 362.039,172.841 362.414,172.558C362.789,172.275 363,171.891 363,171.49C363,168.2 363,160.675 363,160.675' fill='%2390e0ef'%3E%3C/path%3E%3C/g%3E%3Cg transform='matrix(1,0,0,1,48,0)'%3E%3Cpath d='M355,168C355,166.895 354.105,166 353,166C352.356,166 351.644,166 351,166C349.895,166 349,166.895 349,168C349,170.069 349,173 349,173L355,173L355,168Z' fill='%2390e0ef'%3E%3C/path%3E%3C/g%3E%3Cg transform='matrix(1.11111,0,0,1.11111,-47.2678,-87.5361)'%3E%3Ccircle cx='411.5' cy='213.5' r='4.5' fill='%2390e0ef'%3E%3C/circle%3E%3C/g%3E%3Cpath d='M405.529,146C406.628,144.773 408.225,144 410,144C413.311,144 416,146.689 416,150C416,151.549 415.412,152.962 414.446,154.027C414.775,155.15 415,156.076 415,156.5C415,158.459 413.746,160.127 411.998,160.744L411.998,171C411.998,171.796 411.682,172.559 411.119,173.121C410.557,173.684 409.794,174 408.998,174L391.002,174C390.205,174 389.441,173.683 388.879,173.119C388.316,172.555 388,171.79 388.002,170.994L388.024,160.752C387.007,160.399 386.155,159.691 385.618,158.776L385.618,158.776C385.044,157.799 384.912,156.626 385.253,155.546L387.605,148.097C387.999,146.849 389.157,146 390.466,146L405.529,146ZM409.998,160.972C408.79,160.838 407.726,160.225 407,159.327C406.175,160.347 404.913,161 403.5,161C402.087,161 400.825,160.347 400,159.327C399.175,160.347 397.913,161 396.5,161C395.087,161 393.825,160.347 393,159.327C392.278,160.219 391.222,160.831 390.023,160.97L390.002,170.998C390.002,171.263 390.107,171.518 390.294,171.706C390.482,171.894 390.736,172 391.002,172L396,172L396,168C396,166.343 397.343,165 399,165L401,165C402.657,165 404,166.343 404,168L404,172L408.998,172C409.263,172 409.517,171.895 409.705,171.707C409.893,171.52 409.998,171.265 409.998,171L409.998,160.972ZM402,172L398,172L398,168C398,167.448 398.448,167 399,167C399,167 401,167 401,167C401.552,167 402,167.448 402,168L402,172ZM404.342,148L390.466,148C390.03,148 389.644,148.283 389.512,148.699L387.16,156.148C386.99,156.688 387.056,157.275 387.342,157.763C387.777,158.503 388.581,159 389.5,159C390.88,159 392,157.88 392,156.5C392,155.003 394,155.003 394,156.5C394,157.88 395.12,159 396.5,159C397.88,159 399,157.88 399,156.5C399,155.004 401,155.004 401,156.5C401,157.88 402.12,159 403.5,159C404.88,159 406,157.88 406,156.5C406,154.986 408,154.986 408,156.5C408,157.88 409.12,159 410.5,159C411.88,159 413,157.88 413,156.5C413,156.259 412.917,155.843 412.779,155.318C411.948,155.753 411.003,156 410,156C406.689,156 404,153.311 404,150C404,149.299 404.12,148.626 404.342,148ZM410,146C412.208,146 414,147.792 414,150C414,152.208 412.208,154 410,154C407.792,154 406,152.208 406,150C406,147.792 407.792,146 410,146ZM407.543,151.207L408.546,152.21C408.733,152.397 408.988,152.503 409.253,152.503C409.519,152.503 409.773,152.397 409.961,152.209L412.458,149.706C412.848,149.316 412.847,148.682 412.456,148.292C412.066,147.902 411.432,147.903 411.042,148.294L409.252,150.088C409.252,150.088 408.957,149.793 408.957,149.793C408.567,149.403 407.933,149.403 407.543,149.793C407.153,150.183 407.153,150.817 407.543,151.207Z' fill='%231990a7'%3E%3C/path%3E%3C/g%3E%3C/svg%3E")
+    )
+    center / contain no-repeat;
+}
+
+/* The text column. Only the title is guaranteed; vendor and price render no
+   element at all when absent, so the gap can't reserve space for a missing
+   line. */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.vendor {
+  font-family: inherit;
+  font-size: var(--aia-product-vendor-font-size, 10px);
+  line-height: 14px;
+  color: var(
+    --aia-product-vendor-color,
+    var(--aia-option-color, var(--aia-color-text-muted, #c1c4cb))
+  );
+  opacity: 0.8;
+  /* Vendor names are frequently long — one line, clipped. */
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.title {
+  font-family: inherit;
+  font-size: var(--aia-product-title-font-size, 12px);
+  font-weight: 400;
+  line-height: 16px;
+  /* The card's most prominent text uses the same token the *highlighted*
+     option text does, so it stays legible on any --aia-surface a consumer
+     sets — light or dark — without a second theming control. */
+  color: var(
+    --aia-product-title-color,
+    var(--aia-option-color-selected, var(--aia-color-text-default, #fff))
+  );
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.price {
+  font-family: inherit;
+  font-size: var(--aia-product-price-font-size, 11px);
+  font-weight: 500;
+  line-height: 15px;
+  color: var(
+    --aia-product-price-color,
+    var(--aia-option-color-selected, var(--aia-color-text-default, #fff))
+  );
+  /* The price and the struck price are two items on one line that wrap as
+     whole figures: a long pair drops the struck price to the next line rather
+     than running past the card's edge. */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 4px;
+}
+
+/* The price before a markdown, struck through after the price, on the same
+   line when both fit. It inherits the price's size and takes its colour dimmed, so it reads
+   as secondary on any surface without a second theming control. */
+.compareAt {
+  font-weight: 400;
+  color: var(--aia-product-compare-at-color, currentColor);
+  opacity: var(--aia-product-compare-at-opacity, 0.6);
+}
+
+/* Sold-out badge. It sits last in the text column, so the card's accessible
+   name ends with it, and is lifted over the image's top-left corner: card
+   padding (6px) plus the same again. A light chip with dark, tracked capitals
+   reads on any photo, light or dark, and on either panel surface. */
+.badge {
+  position: absolute;
+  top: var(--aia-product-badge-inset, 12px);
+  left: var(--aia-product-badge-inset, 12px);
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: var(--aia-product-badge-bg, rgba(255, 255, 255, 0.94));
+  color: var(--aia-product-badge-color, #1f2328);
+  /* A hairline ring keeps the chip's edge on a pale image or a light panel. */
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.08),
+    0 1px 2px rgba(0, 0, 0, 0.18);
+  font-family: inherit;
+  font-size: var(--aia-product-badge-font-size, 9px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Add-to-cart button (`onProductAddToCart`). A child of the card, lifted
+   over the bottom right corner of the square media tile: the tile starts
+   below the card's 6px padding and is the card's width less both paddings
+   wide, so its bottom edge is the card width less 6px down, and the button
+   sits 6px inside that corner. A light disc with a dark glyph, like the
+   sold-out chip, reads on any photo; a store's accent goes in through the
+   tokens. */
+.cart {
+  position: absolute;
+  /* The tile's corner moved in by the margin a photo leaves when it doesn't
+     fill the square (--aia-product-photo-fill-x / -y, set on the card when
+     the photo loads; 1, the tile's own corner, until then). */
+  top: calc(
+    var(--aia-product-card-width, 116px) -
+    12px -
+    var(--aia-product-cart-size, 28px) -
+    (var(--aia-product-card-width, 116px) - 12px) *
+    (1 - var(--aia-product-photo-fill-y, 1)) /
+    2
+  );
+  right: calc(
+    12px +
+    (var(--aia-product-card-width, 116px) - 12px) *
+    (1 - var(--aia-product-photo-fill-x, 1)) /
+    2
+  );
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--aia-product-cart-size, 28px);
+  height: var(--aia-product-cart-size, 28px);
+  border-radius: 999px;
+  background: var(--aia-product-cart-bg, rgba(255, 255, 255, 0.94));
+  color: var(--aia-product-cart-color, #1f2328);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.08),
+    0 1px 3px rgba(0, 0, 0, 0.22);
+  cursor: pointer;
+  transition:
+    transform 150ms ease,
+    opacity 150ms ease;
+}
+
+.cart:hover {
+  transform: scale(1.08);
+}
+
+.cart:focus-visible {
+  outline: 2px solid var(--aia-product-focus-ring, var(--aia-option-color-selected, currentColor));
+  outline-offset: 2px;
+}
+
+.cart svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The glyph's shapes carry no paint attributes of their own, so a page's
+   `path { … }` / `circle { … }` would beat what they inherit from the svg;
+   pin it by class, like the submit arrow's. */
+.cart svg path {
+  fill: none;
+  stroke: currentColor;
+}
+
+.cart svg circle {
+  fill: none;
+  stroke: currentColor;
+}
+
+.cartCheck {
+  display: none;
+}
+
+/* While the integration's promise is in flight the button ignores presses
+   and shows a spinner (below) — the only cue: the pointer stays as it is.
+   Once it resolves the cart turns into a check, which stays. */
+.cart[data-aia-cart-state="added"] .cartGlyph {
+  display: none;
+}
+
+.cart[data-aia-cart-state="added"] .cartCheck {
+  display: inline;
+}
+
+/* While the add is in flight the cart gives way to a spinning arc. A slower
+   turn under reduced motion: it is the only sign the press took. */
+.cartSpinner {
+  display: none;
+}
+
+.cart[data-aia-cart-state="adding"] .cartGlyph {
+  display: none;
+}
+
+.cart[data-aia-cart-state="adding"] .cartSpinner {
+  display: inline;
+}
+
+.cart[data-aia-cart-state="adding"] svg {
+  animation: magicx-aia-product-cart-spin 0.8s linear infinite;
+}
+
+@keyframes magicx-aia-product-cart-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cart[data-aia-cart-state="adding"] svg {
+    animation-duration: 2s;
+  }
+}
+
+/* A selection in progress (`onProductSelect` ran, its page has not taken
+   over): the add-to-cart button's disc and spinning arc sit on the middle of
+   the tapped card's picture. The disc is the arc's own fill and spread, so
+   the turn moves only the arc, and nothing in the card changes size. A slower
+   turn under reduced motion: it is the only sign the tap took. The state
+   sits in :where(), so a page's own rule on the attribute restyles or hides
+   it. */
+.card:where([data-aia-product-state="busy"]) .media::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  margin: calc(var(--aia-spinner-size, 16px) / -2) 0 0 calc(var(--aia-spinner-size, 16px) / -2);
+  box-sizing: border-box;
+  width: var(--aia-spinner-size, 16px);
+  height: var(--aia-spinner-size, 16px);
+  border: var(--aia-spinner-width, 2px) solid
+    var(--aia-product-spinner-color, var(--aia-product-cart-color, #1f2328));
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: magicx-aia-product-cart-spin 0.8s linear infinite;
+  background: var(--aia-product-spinner-bg, var(--aia-product-cart-bg, rgba(255, 255, 255, 0.94)));
+  box-shadow:
+    0 0 0 6px var(--aia-product-spinner-bg, var(--aia-product-cart-bg, rgba(255, 255, 255, 0.94))),
+    0 0 0 7px rgba(0, 0, 0, 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card:where([data-aia-product-state="busy"]) .media::before {
+    animation-duration: 2s;
+  }
+}
+
+/* A sold-out product's image steps back, so the badge is not the only cue.
+   Desaturated rather than faded: opacity lets the panel show through, which
+   muddies a photo on a dark surface. */
+.card[data-aia-product-sold-out] .image {
+  filter: grayscale(0.55);
+}
+
+/* --- List layout (`productsLayout: "list"`) ---
+   The same cards stacked as full-width rows — thumbnail on the left, text on
+   the right — for results that read as a list (courses, listings, documents)
+   rather than a shelf. The column scrolls vertically inside its own cap
+   instead of sideways; the dropdown's `overflow: hidden` still contains it
+   and the hidden scrollbar chrome above carries over. Appended after the row
+   rules on purpose: the parity test finds each base rule by its first
+   occurrence, and these selectors contain the base selectors. */
+.section[data-aia-products-layout="list"] .row {
+  flex-direction: column;
+  gap: var(--aia-product-list-gap, 2px);
+  max-height: var(--aia-product-list-max-height, 320px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+.section[data-aia-products-layout="list"] .card {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  width: auto;
+  padding: 6px 8px;
+}
+
+/* A fixed square thumbnail: width and height together, so the row's height
+   is the tile's, not the card width's. */
+.section[data-aia-products-layout="list"] .media {
+  flex: 0 0 auto;
+  width: var(--aia-product-list-media-size, 44px);
+  height: var(--aia-product-list-media-size, 44px);
+}
+
+.section[data-aia-products-layout="list"] .body {
+  flex: 1 1 auto;
+}
+
+/* In a list the badge is a banner across the bottom of the thumbnail. The
+   thumbnail is centred in the card and the card's top and bottom padding
+   match, so its bottom edge is half a thumbnail below the card's centre; its
+   left edge is the card's 8px inline padding. */
+.section[data-aia-products-layout="list"] .badge {
+  top: calc(50% + var(--aia-product-list-media-size, 44px) / 2);
+  left: 8px;
+  width: var(--aia-product-list-media-size, 44px);
+  transform: translateY(-100%);
+  padding: 2px 0;
+  border-radius: 0 0 8px 8px;
+  /* A dark scrim rather than the light chip: a light banner at a tile's edge
+     merges with a light panel and reads as a cropped photo. */
+  background: var(--aia-product-badge-list-bg, rgba(17, 17, 17, 0.72));
+  color: var(--aia-product-badge-list-color, #fff);
+  box-shadow: none;
+  font-size: var(--aia-product-badge-list-font-size, 7px);
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+
+/* In a list the button rides the row's right end, centred, and the text
+   column stops short of it. */
+.section[data-aia-products-layout="list"] .cart {
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+}
+
+.section[data-aia-products-layout="list"] .cart:hover {
+  transform: translateY(-50%) scale(1.08);
+}
+
+.section[data-aia-products-layout="list"] .card[data-aia-product-has-cart] {
+  padding-right: calc(var(--aia-product-cart-size, 28px) + 16px);
+}
+
+/* Classic options box (optionsStyle: "classic"): the panel as it was
+   before the floating box: it unfolds out of the input with a stroke, at
+   full size. Generated from the values the floating-box changes replaced;
+   keep in step across the vanilla, React and Angular copies. */
+:global(:where([data-aia-options-style="classic"])) .section {
+  gap: 6px;
+}
+:global(:where([data-aia-options-style="classic"])) .label {
+  font-size: var(--aia-products-label-font-size, 11px);
+  line-height: 18px;
+}
+:global(:where([data-aia-options-style="classic"])) .row {
+  gap: var(--aia-product-gap, 8px);
+  padding-bottom: 2px;
+  margin-inline: -6px;
+}
+:global(:where([data-aia-options-style="classic"])) .card {
+  gap: 6px;
+  width: var(--aia-product-card-width, 116px);
+  padding: 6px;
+  border-radius: 10px;
+}
+:global(:where([data-aia-options-style="classic"])) .media {
+  border-radius: 8px;
+}
+:global(:where([data-aia-options-style="classic"])) .image {
+  border-radius: var(--aia-product-image-radius, 8px);
+}
+:global(:where([data-aia-options-style="classic"])) .media:where([data-aia-product-initial]) {
+  font-size: 24px;
+}
+:global(:where([data-aia-options-style="classic"])) .body {
+  gap: 2px;
+}
+:global(:where([data-aia-options-style="classic"])) .vendor {
+  font-size: var(--aia-product-vendor-font-size, 10px);
+  line-height: 14px;
+}
+:global(:where([data-aia-options-style="classic"])) .title {
+  font-size: var(--aia-product-title-font-size, 12px);
+  line-height: 16px;
+}
+:global(:where([data-aia-options-style="classic"])) .price {
+  font-size: var(--aia-product-price-font-size, 11px);
+  line-height: 15px;
+  column-gap: 4px;
+}
+:global(:where([data-aia-options-style="classic"])) .badge {
+  top: var(--aia-product-badge-inset, 12px);
+  left: var(--aia-product-badge-inset, 12px);
+  padding: 3px 6px;
+  border-radius: 4px;
+  font-size: var(--aia-product-badge-font-size, 9px);
+}
+:global(:where([data-aia-options-style="classic"])) .cart {
+  top: calc(
+    var(--aia-product-card-width, 116px) -
+    12px -
+    var(--aia-product-cart-size, 28px) -
+    (var(--aia-product-card-width, 116px) - 12px) *
+    (1 - var(--aia-product-photo-fill-y, 1)) /
+    2
+  );
+  right: calc(
+    12px +
+    (var(--aia-product-card-width, 116px) - 12px) *
+    (1 - var(--aia-product-photo-fill-x, 1)) /
+    2
+  );
+  width: var(--aia-product-cart-size, 28px);
+  height: var(--aia-product-cart-size, 28px);
+}
+:global(:where([data-aia-options-style="classic"])) .cart svg {
+  width: 16px;
+  height: 16px;
+}
+:global(:where([data-aia-options-style="classic"])) .section[data-aia-products-layout="list"] .row {
+  gap: var(--aia-product-list-gap, 2px);
+  max-height: var(--aia-product-list-max-height, 320px);
+}
+:global(:where([data-aia-options-style="classic"]))
+  .section[data-aia-products-layout="list"]
+  .card {
+  gap: 10px;
+  padding: 6px 8px;
+}
+:global(:where([data-aia-options-style="classic"]))
+  .section[data-aia-products-layout="list"]
+  .media {
+  width: var(--aia-product-list-media-size, 44px);
+  height: var(--aia-product-list-media-size, 44px);
+}
+:global(:where([data-aia-options-style="classic"]))
+  .section[data-aia-products-layout="list"]
+  .badge {
+  top: calc(50% + var(--aia-product-list-media-size, 44px) / 2);
+  left: 8px;
+  width: var(--aia-product-list-media-size, 44px);
+  padding: 2px 0;
+  border-radius: 0 0 8px 8px;
+  font-size: var(--aia-product-badge-list-font-size, 7px);
+}
+:global(:where([data-aia-options-style="classic"]))
+  .section[data-aia-products-layout="list"]
+  .cart {
+  right: 8px;
+}
+:global(:where([data-aia-options-style="classic"]))
+  .section[data-aia-products-layout="list"]
+  .card[data-aia-product-has-cart] {
+  padding-right: calc(var(--aia-product-cart-size, 28px) + 16px);
+}
+
+/* The strip leaves and returns with the options: it fades out on the same
+   160ms while a request loads and fades back when the response lands, so a
+   step change never leaves it at full strength over rows that are gone. */
+.section[data-aia-loading] {
+  pointer-events: none;
+  animation: stripLoadingOut 160ms ease-in forwards;
+}
+
+.section:not([data-aia-loading]) {
+  animation: stripFadeIn 160ms ease-out;
+}
+
+@keyframes stripLoadingOut {
+  to {
+    opacity: 0.01;
+  }
+}
+
+@keyframes stripFadeIn {
+  from {
+    opacity: 0.01;
+  }
+}

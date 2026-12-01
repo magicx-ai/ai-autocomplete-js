@@ -1,0 +1,563 @@
+.item {
+  position: relative;
+  /* Clip, not visible: the entrance rise below runs on the inner content,
+     and a transformed box extends its scroll container's scrollable area.
+     Unclipped, the rows rising 7px from below made the option grid overflow
+     for the length of the entrance whenever nothing sat under the grid to
+     absorb it (product strip, optionsPosition="above"), so a scrollbar
+     flashed in and out and the columns shifted sideways by its width. The
+     cell's own children never paint outside it (the streak layer clips
+     itself; press and highlight stay inside the box), so nothing is lost.
+     `hidden` first for engines without `clip`. */
+  overflow: hidden;
+  overflow: clip;
+  display: flex;
+  /* Top-align so single-line and multi-line options in the same row share
+     the same baseline at the top edge of the cell. */
+  align-items: flex-start;
+  font-family: inherit;
+  font-size: var(--aia-option-font-size, 16px);
+  font-weight: 450;
+  line-height: 21px;
+  color: var(--aia-option-color, var(--aia-color-text-muted, #c1c4cb));
+  white-space: normal;
+  word-break: break-word;
+  /* 8px radius on the highlighted fill (--aia-option-bg), matching the Figma
+     SuggestionItem selection. The 8px/10px inset is the item's own padding. */
+  border-radius: 8px;
+  padding: var(--aia-option-padding-block, 8px) 10px;
+  /* No entrance animation on the row itself — deliberately. The row is the
+     tappable element, and iOS Safari drops a tap on a scripted-clickable
+     element (a div with a click handler; a native button is exempt) whose
+     own opacity is mid-animation — its tap-or-hover pass counts the change
+     as content moving under the finger, fires only the hover events (the
+     row highlights) and never the click. Both halves of the entrance run
+     on the inner content instead (next rule). */
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes riseIn {
+  from {
+    transform: translateY(7px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item,
+  .content {
+    animation-duration: 0s;
+    animation-delay: 0s;
+    transition-duration: 0s;
+  }
+}
+
+.content {
+  position: relative;
+  z-index: 2;
+  /* The entrance: fade in while rising into place, each row a beat after the
+     one before it (--aia-option-enter-delay is set inline per row from the
+     core's optionEnterDelayMs). Both run here, on the inner content, never on
+     the row: the rise because a transformed cell extends the grid's
+     scrollable area (see the overflow note on the row), the fade because iOS
+     Safari drops a tap on a tappable element whose own opacity is animating
+     (see the row's own comment). The durations and distance mirror
+     OPTION_ENTER_* in the core's derive/optionsEntrance.ts — change both together. */
+  animation:
+    riseIn 340ms cubic-bezier(0.2, 0.8, 0.2, 1) both,
+    fadeIn 340ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: var(--aia-option-enter-delay, 0ms);
+}
+
+.tappable {
+  cursor: pointer;
+}
+
+.tappable:hover {
+  color: var(--aia-option-color-selected, var(--aia-color-text-default, #fff));
+}
+
+.nonTappable {
+  cursor: default;
+}
+
+.highlighted,
+.liveMatch {
+  color: var(--aia-option-color-selected, var(--aia-color-text-default, #fff));
+  background: var(--aia-option-bg, transparent);
+  font-weight: 500;
+}
+
+/* Live match: while a word is typed, the row it is spelling out lights up
+   (the rule above) and every other row steps back, so the choice reads as
+   locked in before the word is finished. The core marks the row
+   (`liveMatch`). The step back is a filter on the inner content: on iOS a tap
+   on a row whose own opacity is changing is dropped (lessons.md), and the
+   content's entrance already owns its opacity. */
+.item {
+  transition: background-color 180ms ease;
+}
+
+.content {
+  transition: filter 180ms ease;
+}
+
+[role="listbox"]:has(.liveMatch) .item:not(.liveMatch):not(.highlighted) .content {
+  filter: opacity(0.42);
+}
+
+.tag {
+  font-size: 11px;
+  margin-left: 6px;
+  opacity: 0.5;
+}
+
+/* Press feedback: the picked option fills with the option background (the
+   row's own background transition) while every other option steps back in
+   opacity. No scale: a row that shrinks and springs back reads as a jolt,
+   and the next question then arrives on top of it. The press stays on until
+   the options leave, so the picked row never flashes back to normal first. */
+.pressed {
+  color: var(--aia-option-color-selected, var(--aia-color-text-default, #fff));
+  background: var(--aia-option-bg, transparent);
+  font-weight: 500;
+}
+
+[role="listbox"]:has(.pressed) .item:not(.pressed) {
+  opacity: 0.35;
+  transition:
+    background-color 180ms ease,
+    opacity 120ms ease;
+}
+
+/* Scroll hint — the last visible row of a scrollable web grid fades toward its
+   bottom edge, signalling more options below (the desktop footer is opaque, so
+   rows no longer dissolve through it). A mask instead of a color so any themed
+   option color fades the same way. */
+.scrollHint .content {
+  -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0), rgb(0 0 0 / 0.6));
+  mask-image: linear-gradient(to bottom, rgb(0 0 0), rgb(0 0 0 / 0.6));
+}
+
+/* A panel fitted to the viewport (data-aia-fit, see appearance.css) shows
+   every row, so the row the hint picked is not the last one on screen. */
+[data-aia-fit] .scrollHint .content {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* Loading — a row kept from the last response fades out while the next one
+   is fetched, text and all; nothing else changes, so the box does not move. */
+.item[data-aia-loading] {
+  cursor: default;
+  pointer-events: none;
+  animation: loadingOut 160ms ease-in forwards;
+}
+
+.item[data-aia-loading] .content {
+  animation: none;
+}
+
+/* Ends a hair above zero, like magicx-aia-fadeIn starts: a pill kept by key
+   is re-enabled in place, and iOS cancels a tap on an element leaving 0. */
+@keyframes loadingOut {
+  to {
+    opacity: 0.01;
+  }
+}
+
+/* The parameter an option is a value of, under its text ("Flavor", "Subcategory"):
+   muted and smaller, so options that read alike are told apart. Block inside the
+   text box, so a hanging indent never moves it. */
+.parameter {
+  display: block;
+  font-size: var(--aia-option-parameter-font-size, 12px);
+  font-weight: 400;
+  line-height: 16px;
+  text-indent: 0;
+  color: var(--aia-option-parameter-color, inherit);
+  opacity: var(--aia-option-parameter-opacity, 0.6);
+}
+
+/* The part of a completion the typed text matches, in the Smart Suggestion accent. */
+.match {
+  color: var(--aia-smart-suggestion-accent, #b84549);
+  font-weight: 600;
+}
+
+/* A half-built syllable at the end of the match (an IME has typed 녀 of 년):
+   the same accent, drawn fainter, since part of one glyph can not be colored. */
+.match:where([data-aia-match-partial]) {
+  opacity: var(--aia-option-match-partial-opacity, 0.45);
+}
+
+/* Server-provided option icon (`icon_svg` on the option): a box exactly one
+   text line tall, top-aligned, so it sits centred on the first line of a
+   wrapped option and never grows the line box. The glyph draws in
+   currentColor, so it follows the option's text color through hover and
+   highlight, and is sized in em so --aia-option-font-size scales it. */
+.icon {
+  display: inline-flex;
+  align-items: center;
+  height: 21px; /* = the option's line-height */
+  margin-right: 8px;
+  vertical-align: top;
+  /* Own compositing layer. The row (entrance) and the chip (promotion fade)
+     animate on a layer WebKit drops when the animation ends; content drawn at
+     a fractional x then re-rasterizes on a different sub-pixel, which crisp
+     SVG strokes show as a nudge to the right. A permanent layer keeps the
+     glyph's rasterization stable across that hand-off. */
+  will-change: transform;
+}
+
+.icon svg {
+  display: block;
+  width: 1em;
+  height: 1em;
+}
+
+/* With an icon, the content box hangs its continuation lines: a left pad the
+   width of the icon plus its gap, and a matching negative first-line indent
+   that pulls the icon back into that pad. Wrapped lines then start under the
+   first line's text rather than under the icon. `.content` is a flex item
+   (blockified), so text-indent applies to it directly. Skeleton rows keep
+   it too: their icon is hidden but still occupies its column. */
+.content:not(:has(.count)):has(.icon) {
+  padding-left: calc(1em + 8px);
+  text-indent: calc(-1em - 8px);
+}
+
+/* --- Option pictures and counts ---
+   A row that carries a thumbnail (`image_url`) or a count (`item_count`) lays
+   its content out as a flex row instead of inline flow: the text becomes its
+   own box, so wrapped lines start under the first line without the hanging
+   indent, and the count can sit at the trailing edge. It also fills the row —
+   the content is a flex item of the row that would otherwise shrink to its
+   text, leaving the count's auto margin nothing to push against. The inline
+   flow is kept for every other row, so nothing existing moves. */
+.content:has(.image),
+.content:has(.count) {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.content:has(.image) .text,
+.content:has(.count) .text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* The picture: a square tile, centred on the text beside it (a one-line
+   option reads as the reference row; a wrapped one keeps the tile on its
+   vertical middle). Sized and rounded by token so a consumer can shrink it
+   or square it off. The fill is the placeholder: it shows across the whole
+   tile until the picture paints (a picture's size isn't known before it
+   loads) and stays if it never does. */
+.content:has(.image) {
+  align-items: center;
+  gap: var(--aia-option-image-gap, 12px);
+}
+
+.image {
+  flex: 0 0 auto;
+  display: block;
+  width: var(--aia-option-image-size, 40px);
+  height: var(--aia-option-image-size, 40px);
+  border-radius: var(--aia-option-image-radius, 12px);
+  overflow: hidden;
+  background: var(--aia-option-image-bg, var(--aia-skeleton-bg, rgba(189, 189, 189, 0.083)));
+}
+
+/* Once the picture has loaded the placeholder steps aside: a contained
+   picture that doesn't fill the tile sits on the dropdown's own background
+   rather than on a grey box. The renderer sets the attribute from the
+   picture's `load` event. */
+.image[data-aia-image-loaded] {
+  background: transparent;
+}
+
+/* `contain`, not `cover`: option pictures come in any aspect ratio, and a
+   square crop cuts the top and bottom off a tall one (a pint bottle). The
+   picture fills the tile's height and takes only the width its ratio needs,
+   centred, so a tall picture's box is the picture itself and its own corner
+   radius rounds it. A wide one is clamped to the tile's width and contained
+   inside it; a square one fills the tile, whose larger radius clips it. */
+.image img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: 100%;
+  margin: 0 auto;
+  border-radius: var(--aia-option-picture-radius, 6px);
+  object-fit: contain;
+}
+
+/* A picture that failed to load hides itself with the `hidden` attribute.
+   The tile's `display: block` above would win over the browser's own
+   `[hidden] { display: none }` (an author rule beats a user-agent rule at
+   any specificity), so the attribute is honoured here explicitly. */
+.image img[hidden] {
+  display: none;
+}
+
+/* The count: a muted, tabular label at the trailing edge, on the first
+   line's baseline. Never wraps — a long option wraps its text instead. */
+.count {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding-left: 12px;
+  font-size: var(--aia-option-count-font-size, 12px);
+  font-weight: 400;
+  line-height: 21px; /* = the option's line-height */
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--aia-option-count-color, inherit);
+  opacity: var(--aia-option-count-opacity, 0.6);
+}
+
+/* The unit word after the number is a token, so a consumer names what is
+   being counted ("sneakers", "towels") or blanks it (an empty string) without
+   a render option. A count of one reads the singular token, which falls back
+   to the plural one, so a consumer who sets only `--aia-option-count-unit`
+   gets that word for every count. Generated content joins the row's
+   accessible name after the number, the way the word did as text. */
+.count::after {
+  content: " " var(--aia-option-count-unit, "items");
+}
+
+.item[data-aia-item-count="1"] .count::after {
+  content: " " var(--aia-option-count-unit-one, var(--aia-option-count-unit, "item"));
+}
+
+/* A grid of rows with a parameter line is taller per row: the row's text
+   line and padding plus the parameter line, so the visible-rows cap
+   (`--aia-grid-max-height`) does not cut the last row. Before the picture rule,
+   which wins when a group has both. */
+[data-aia-group]:has(.parameter) {
+  --aia-option-row-height: calc(37px + 2 * var(--aia-option-padding-block, 8px));
+}
+
+/* A grid of picture rows is taller per row: the visible-rows cap
+   (`--aia-grid-max-height`, computed from `--aia-option-row-height` by
+   planOptionsGrid) follows the tile's height plus the row's padding, so the
+   same number of rows shows before the list scrolls. */
+[data-aia-group]:has(.image) {
+  --aia-option-row-height: calc(
+    var(--aia-option-image-size, 40px) +
+    2 *
+    var(--aia-option-padding-block, 8px)
+  );
+}
+
+/* A row without a picture, in a grid where other rows have one, lines up
+   with them: it becomes the same centred flex row, and its icon sits centred
+   in a tile-sized box, so an icon row's text starts where a picture row's
+   does. A row with neither a picture nor an icon is not indented to match:
+   its text sits flush left, as it would in a grid with no pictures. Grids
+   with no pictures keep the inline icon and hanging indent above. The text
+   is left to size itself. */
+[data-aia-group]:has(.image) .content:not(:has(.image)) {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--aia-option-image-gap, 12px);
+  min-width: 0;
+  min-height: var(--aia-option-image-size, 40px);
+  padding-left: 0;
+  text-indent: 0;
+}
+
+[data-aia-group]:has(.image) .content:not(:has(.image)) .icon {
+  flex: 0 0 auto;
+  justify-content: center;
+  width: var(--aia-option-image-size, 40px);
+  height: var(--aia-option-image-size, 40px);
+  margin-right: 0;
+}
+
+/* The glyph scales up with its box: at one text line (1em) it reads as a speck
+   beside the picture tiles in the same column. 1.5em (24px at the default
+   option font size) is 60% of the default tile, about where a picture's
+   subject sits in its frame. Still em-based, so --aia-option-font-size scales
+   it; --aia-option-tile-icon-size overrides it. */
+[data-aia-group]:has(.image) .content:not(:has(.image)) .icon svg {
+  width: var(--aia-option-tile-icon-size, 1.5em);
+  height: var(--aia-option-tile-icon-size, 1.5em);
+}
+
+/* --- Loading fades ---
+   Nothing extra plays while the dropdown carries data-aia-skeleton-exiting:
+   the loading rows have already faded out, and a second animation would
+   restart the fade from full strength. */
+
+.content:has(.checkbox) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* A checkbox row is a flex row, so its icon is a flex item beside the text,
+   not an inline box hung in a left pad. Undo the hanging indent the icon rule
+   sets: the pad would push the whole row right, and the negative indent,
+   inherited by the text box, would pull the text back over the icon. The
+   row's gap replaces the icon's own margin. */
+.content:has(.checkbox):has(.icon) {
+  padding-left: 0;
+  text-indent: 0;
+}
+
+.content:has(.checkbox) .icon {
+  margin-right: 0;
+}
+
+.checkbox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* An indent inherited from the row (an icon row hangs its text with one)
+     would slide the mark out of the box. */
+  text-indent: 0;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--aia-border);
+  border-radius: 6px;
+  background: var(--aia-surface);
+  color: transparent;
+  line-height: 1;
+  /* A tick animates the box alone: the row stays put (no press, no dimming),
+     since a multi-select tap keeps the list open for the next tick. */
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+/* The tick is drawn, not typed: a rounded stroke with a short left leg and a
+   long right one, shaped like Apple's SF Symbols "checkmark". The text "✓"
+   it replaces changes with the font and reads thin and cheap. It is painted
+   in the box's text colour, so it fades in with the fill. */
+.checkbox::after {
+  content: "";
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+  -webkit-mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5.2 12.6l4.6 4.6 9-10.6' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5.2 12.6l4.6 4.6 9-10.6' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+/* Forced colours replace backgrounds with Canvas, which would hide a tick
+   painted as a background; draw it in the forced text colour instead. */
+@media (forced-colors: active) {
+  .checkbox[data-checked="true"]::after {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
+
+.checkbox[data-checked="true"] {
+  background: var(--aia-confirm-bg, #262626);
+  border-color: var(--aia-confirm-bg, #262626);
+  color: var(--aia-confirm-color, #ffffff);
+  animation: checkPop 160ms ease-out;
+}
+
+@keyframes checkPop {
+  0% {
+    transform: scale(0.82);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .checkbox[data-checked="true"] {
+    animation: none;
+  }
+}
+
+.item:has(.checkbox[data-checked="true"]) {
+  background: var(--aia-option-bg, transparent);
+}
+
+/* Classic options box (optionsStyle: "classic"): the panel as it was
+   before the floating box: it unfolds out of the input with a stroke, at
+   full size. Generated from the values the floating-box changes replaced;
+   keep in step across the vanilla, React and Angular copies. */
+:global(:where([data-aia-options-style="classic"])) .item {
+  font-size: var(--aia-option-font-size, 16px);
+  line-height: 21px;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+:global(:where([data-aia-options-style="classic"])) .tag {
+  font-size: 11px;
+  margin-left: 6px;
+}
+:global(:where([data-aia-options-style="classic"])) .parameter {
+  font-size: var(--aia-option-parameter-font-size, 12px);
+  line-height: 16px;
+}
+:global(:where([data-aia-options-style="classic"])) .icon {
+  height: 21px;
+  margin-right: 8px;
+}
+:global(:where([data-aia-options-style="classic"])) .content:not(:has(.count)):has(.icon) {
+  padding-left: calc(1em + 8px);
+  text-indent: calc(-1em - 8px);
+}
+:global(:where([data-aia-options-style="classic"])) .content:has(.image) {
+  gap: var(--aia-option-image-gap, 12px);
+}
+:global(:where([data-aia-options-style="classic"])) .image {
+  width: var(--aia-option-image-size, 40px);
+  height: var(--aia-option-image-size, 40px);
+  border-radius: var(--aia-option-image-radius, 12px);
+}
+:global(:where([data-aia-options-style="classic"])) .image img {
+  border-radius: var(--aia-option-picture-radius, 6px);
+}
+:global(:where([data-aia-options-style="classic"])) .count {
+  padding-left: 12px;
+  font-size: var(--aia-option-count-font-size, 12px);
+  line-height: 21px;
+}
+:global(:where([data-aia-options-style="classic"])) [data-aia-group]:has(.parameter) {
+  --aia-option-row-height: 53px;
+}
+:global(:where([data-aia-options-style="classic"])) [data-aia-group]:has(.image) {
+  --aia-option-row-height: calc(var(--aia-option-image-size, 40px) + 16px);
+}
+:global(:where([data-aia-options-style="classic"]))
+  [data-aia-group]:has(.image)
+  .content:not(:has(.image)) {
+  gap: var(--aia-option-image-gap, 12px);
+  min-height: var(--aia-option-image-size, 40px);
+}
+:global(:where([data-aia-options-style="classic"]))
+  [data-aia-group]:has(.image)
+  .content:not(:has(.image))
+  .icon {
+  width: var(--aia-option-image-size, 40px);
+  height: var(--aia-option-image-size, 40px);
+}
+:global(:where([data-aia-options-style="classic"])) .content:has(.checkbox) {
+  gap: 10px;
+}
+:global(:where([data-aia-options-style="classic"])) .checkbox {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+}

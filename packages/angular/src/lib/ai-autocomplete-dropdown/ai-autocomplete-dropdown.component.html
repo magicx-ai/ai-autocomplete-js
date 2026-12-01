@@ -1,0 +1,195 @@
+<div
+  *ngIf="vm$ | async as vm"
+  #dropdownRoot
+  [id]="controller.listboxId"
+  role="listbox"
+  [attr.aria-multiselectable]="!!vm.multiSelectView"
+  data-aia-dropdown=""
+  [attr.data-aia-loading]="vm.isLoading ? '' : null"
+  [attr.data-aia-skeleton-exiting]="vm.skeletonExiting ? '' : null"
+  [attr.data-mode]="resolvedMode"
+  [attr.data-options-position]="vm.optionsPosition"
+  [attr.data-aia-has-products]="vm.products.length > 0 ? '' : null"
+  [class]="rootClass"
+  [class.magicx-aia-dropdown-visible]="vm.isVisible"
+  (mousedown)="preventBlur($event)"
+>
+  <aia-stack space="8px">
+    <aia-cluster
+      *ngIf="vm.showsPills || vm.showsSkip"
+      class="magicx-aia-dropdown-pillbar"
+      data-aia-pillbar=""
+      [noWrap]="true"
+    >
+      <!-- The scroll + right-edge fade live on this wrapper (not the bar) so
+           the skip button stays outside the masked region — pinned and fully
+           opaque while overflowing pills fade under it. Absent in a skip-only
+           row (pills rendered elsewhere via pillPlacement inline/hidden). -->
+      <span *ngIf="vm.showsPills" class="magicx-aia-pill-scroll" data-aia-pill-scroll="">
+        <aia-pill-list
+          [pills]="vm.pills"
+          [activePillIndex]="0"
+          [activeSelected]="vm.isActivePillSelected"
+          [rounded]="true"
+          [loading]="vm.isLoading"
+          (selectPill)="onPillClick($event)"
+        ></aia-pill-list>
+      </span>
+      <button
+        *ngIf="vm.showsSkip"
+        type="button"
+        tabindex="-1"
+        class="magicx-aia-skip"
+        data-aia-skip=""
+        [disabled]="vm.skipDisabled"
+        [attr.aria-label]="
+          vm.activePillLabel ? vm.strings.skipLabel + ' ' + vm.activePillLabel : vm.strings.skipLabel
+        "
+        (click)="onSkip()"
+      >
+        {{ vm.strings.skip }}
+      </button>
+    </aia-cluster>
+
+    <aia-suggestion-grid
+      *ngIf="vm.showsOptions"
+      [options]="vm.options"
+      [activeIndex]="vm.activeIndex"
+      [listboxId]="controller.listboxId"
+      [loading]="vm.isLoading"
+      [groupKey]="vm.groupKey"
+      [optionsPosition]="vm.optionsPosition"
+      [showIcons]="vm.showOptionIcons"
+      [showImages]="vm.showOptionImages"
+      [showCounts]="vm.showOptionCounts"
+      [picked]="vm.multiSelectView?.picked"
+      (select)="onSelect($event)"
+      (commitSelect)="onCommitSelect($event)"
+      (highlight)="onHighlight($event)"
+      (unhighlight)="onUnhighlight($event)"
+    ></aia-suggestion-grid>
+
+    <div *ngIf="vm.multiSelectView" data-aia-multi-actions="" (click)="onMultiDoneClick($event, vm.skipDisabled || vm.isLoading)">
+      <button type="button" tabindex="-1" disabled data-aia-multi-done="" class="magicx-aia-multi-done">{{ vm.strings.done }}</button>
+    </div>
+
+    <aia-date-grid
+      *ngIf="vm.showsDateGrid"
+      [options]="vm.options"
+      [activeIndex]="vm.activeIndex"
+      [listboxId]="controller.listboxId"
+      [view]="vm.dateView"
+      [selection]="vm.dateSelection"
+      (select)="onSelect($event)"
+      (highlight)="onHighlight($event)"
+      (unhighlight)="onUnhighlight($event)"
+      (previousMonth)="onPreviousMonth()"
+      (nextMonth)="onNextMonth()"
+    ></aia-date-grid>
+
+    <aia-time-wheel
+      *ngIf="vm.showsTimeWheel"
+      [view]="vm.timeView"
+      [label]="vm.strings.timeLabel"
+      [doneLabel]="vm.strings.done"
+      [interactive]="!vm.skipDisabled"
+      (timeChange)="onTimeChange($event)"
+      (commit)="onTimeCommit()"
+    ></aia-time-wheel>
+    <aia-location-field
+      *ngIf="vm.showsLocationField"
+      [view]="vm.locationView"
+      [searchLabel]="vm.strings.locationSearch"
+      [noResultsLabel]="vm.strings.locationNoResults"
+      [useTypedLabel]="vm.strings.locationUseTyped"
+      [widgetFocused]="vm.widgetFocused && vm.isVisible"
+      [reediting]="vm.isReediting"
+      [visible]="vm.isVisible"
+      [interactive]="!vm.skipDisabled"
+      (query)="onLocationQuery($event)"
+      (move)="onLocationMove($event)"
+      (answer)="onLocationAnswer($event)"
+      (focusChange)="onLocationFocusChange($event)"
+    ></aia-location-field>
+
+    <div
+      *ngIf="vm.showsFallbackSkeleton"
+      class="magicx-aia-dropdown-skeleton-bars"
+      data-aia-skeleton-bars=""
+    >
+      <span
+        *ngFor="let w of fallbackSkeletonBarWidths; trackBy: trackByWidth"
+        class="magicx-aia-dropdown-skeleton-bar"
+        [style.width.px]="w"
+      ></span>
+    </div>
+
+    <!-- *ngIf, not just the section's own guard inside the component: the host
+         element is an in-flow child of .aia-stack (display:flex; gap:8px), so
+         an always-instantiated zero-height host would add a SECOND 8px gap
+         between the grid and the footer — in every dropdown, products or not.
+         The grid's --aia-grid-overlap-bottom is tuned for exactly one gap, so
+         the footer would land 8px below the band it is meant to cover. -->
+    <aia-product-strip
+      *ngIf="vm.products.length > 0"
+      [products]="vm.products"
+      [listboxId]="controller.listboxId"
+      [focusable]="vm.isVisible && !vm.isLoading"
+      [loading]="vm.isLoading"
+      [layout]="productsLayout"
+      [imageFallback]="productImageFallback"
+      [showVendor]="showProductVendor"
+      [strings]="vm.strings"
+      [addToCart]="vm.hasProductAddToCart ? addProductToCart : null"
+      [busyProductId]="vm.busyProductId"
+      (select)="onProductSelect($event)"
+      (focusChange)="onProductFocusChange($event)"
+    ></aia-product-strip>
+
+    <footer class="magicx-aia-footer" data-aia-footer="">
+      <div class="magicx-aia-footer-row">
+        <span class="magicx-aia-footer-hint-group">
+          <kbd class="magicx-aia-footer-key">{{ vm.footerKey }}</kbd>
+          <span class="magicx-aia-footer-hint">{{ vm.footerHint }}</span>
+        </span>
+        <a
+          class="magicx-aia-footer-brand-link"
+          [href]="brandHref"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span class="magicx-aia-footer-badge">
+            <span class="magicx-aia-footer-brand">Powered by Intent-1</span>
+          </span>
+        </a>
+      </div>
+    </footer>
+  </aia-stack>
+  <!-- "More below" arrow — an overlay on the panel, not a section of the
+       stack. Shown/positioned by the core's scroll-arrow controller (see
+       syncScrollArrow); markup mirrors vanilla's createScrollArrowButton. -->
+  <button
+    #scrollArrow
+    type="button"
+    tabindex="-1"
+    class="magicx-aia-scroll-arrow"
+    data-aia-scroll-arrow=""
+    [attr.aria-label]="scrollArrowLabel"
+    aria-hidden="true"
+  >
+    <svg
+      viewBox="0 0 16 16"
+      width="18"
+      height="18"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.75"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M4 6.5 8 10.5l4-4" />
+    </svg>
+  </button>
+</div>

@@ -1,0 +1,71 @@
+<div #root class="magicx-aia-location" data-aia-location (mousedown)="onPress($event)">
+  <label #field class="magicx-aia-location-field">
+    <svg class="magicx-aia-location-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="7"></circle>
+      <path d="m20 20-3.5-3.5"></path>
+    </svg>
+    <input
+      #input
+      type="text"
+      class="magicx-aia-location-input"
+      data-aia-location-input
+      autocomplete="off"
+      autocapitalize="words"
+      enterkeyhint="done"
+      spellcheck="false"
+      [attr.placeholder]="searchLabel"
+      [attr.aria-label]="searchLabel"
+      [attr.aria-activedescendant]="activeDescendant"
+      [tabIndex]="visible ? 0 : -1"
+      (input)="onInput()"
+      (focus)="onFocus($event)"
+      (blur)="onBlur()"
+      (keydown)="onKeydown($event)"
+    />
+  </label>
+  <div
+    class="magicx-aia-location-results"
+    data-aia-location-results
+    aria-live="polite"
+    (click)="onResultsClick($event)"
+  >
+    <ng-container *ngIf="view && view.places.length > 0; else noPlaces">
+      <div
+        *ngFor="let place of view.places; let i = index; trackBy: trackPlace"
+        class="magicx-aia-location-row"
+        [class.magicx-aia-location-row--highlighted]="i === view.highlighted"
+        data-aia-location-row
+        [attr.data-aia-index]="i"
+        role="option"
+        [attr.aria-selected]="i === view.highlighted"
+        [id]="rowId(i)"
+      >
+        <span class="magicx-aia-location-pin">
+          <svg class="magicx-aia-location-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"></path>
+            <circle cx="12" cy="9.5" r="2.5"></circle>
+          </svg>
+        </span>
+        <span class="magicx-aia-location-text">
+          <span class="magicx-aia-location-name">{{ place.name }}</span>
+          <span *ngIf="place.secondary" class="magicx-aia-location-secondary">{{ place.secondary }}</span>
+        </span>
+      </div>
+    </ng-container>
+    <ng-template #noPlaces>
+      <div *ngIf="view?.status === 'loading'" class="magicx-aia-location-loading" data-aia-location-loading>
+        <span class="magicx-aia-location-loading-bar"></span>
+        <span class="magicx-aia-location-loading-bar"></span>
+        <span class="magicx-aia-location-loading-bar"></span>
+      </div>
+      <div
+        *ngIf="view?.status !== 'loading' && trimmedQuery"
+        class="magicx-aia-location-note"
+        data-aia-location-note
+      >
+        <span *ngIf="view?.status === 'done'" class="magicx-aia-location-empty">{{ noResultsLabel }}</span>
+        <span>{{ useTypedLabel }}</span>
+      </div>
+    </ng-template>
+  </div>
+</div>

@@ -1,0 +1,30 @@
+<!-- max="1fr": columns share out the full width, so a lone column spans the
+     whole options box instead of stopping at 250px. -->
+<aia-grid
+  min="250px"
+  max="1fr"
+  gap="0"
+  [scroll]="true"
+  [scrollResetKey]="groupKey"
+  [template]="plan.template"
+  [maxHeight]="plan.maxHeight"
+  [group]="groupKey"
+>
+  <aia-suggestion-item
+    *ngFor="let option of options; trackBy: trackByOptionText; let i = index"
+    [option]="option"
+    [isHighlighted]="i === activeIndex"
+    [checked]="picked ? picked.includes(option.text) : undefined"
+    [id]="listboxId + '-option-' + i"
+    [loading]="loading"
+    [showIcon]="showIcons && leadingVisuals"
+    [showImage]="showImages && leadingVisuals"
+    [showCount]="showCounts"
+    [scrollHint]="isScrollHint(i)"
+    [enterDelayMs]="enterDelayMs(i)"
+    (select)="select.emit($event)"
+    (commitSelect)="commitSelect.emit($event)"
+    (highlight)="onRowHighlight(i, $event)"
+    (unhighlight)="onRowUnhighlight(i, $event)"
+  ></aia-suggestion-item>
+</aia-grid>

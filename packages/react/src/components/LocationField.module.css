@@ -1,0 +1,134 @@
+/* Location search — React copy of the vanilla rules in styles.css (and of the
+   Angular copy). The three are kept identical by
+   packages/vanilla/tests/render/locationFieldParity.test.ts. */
+.location {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 6px 4px;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--aia-location-field-radius, 10px);
+  background: var(--aia-location-field-bg-idle, transparent);
+  color: var(--aia-option-color, var(--aia-color-text-muted, #c1c4cb));
+  cursor: text;
+  transition: background-color 120ms ease;
+}
+
+.field:hover,
+.field:focus-within {
+  background: var(--aia-location-field-bg, rgba(var(--aia-streak-rgb, 255, 255, 255), 0.06));
+}
+
+.icon {
+  display: block;
+  width: 15px;
+  height: 15px;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  /* Never under 16px: iOS Safari zooms the page into a smaller field it focuses. */
+  font-size: max(16px, var(--aia-location-font-size, 15px));
+  color: var(--aia-option-color-selected, var(--aia-color-text-default, #fff));
+}
+
+.input::placeholder {
+  color: var(--aia-option-color, var(--aia-color-text-muted, #c1c4cb));
+  font-weight: 300;
+  opacity: 0.7;
+}
+
+.results {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--aia-option-color, var(--aia-color-text-muted, #c1c4cb));
+  cursor: pointer;
+}
+
+.row:hover,
+.highlighted {
+  background: var(
+    --aia-location-row-bg-highlighted,
+    rgba(var(--aia-streak-rgb, 255, 255, 255), 0.08)
+  );
+}
+
+.pin {
+  flex: 0 0 15px;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  overflow: hidden;
+  font-size: var(--aia-location-font-size, 15px);
+  color: var(--aia-option-color-selected, var(--aia-color-text-default, #fff));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.secondary {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  font-size: 13px;
+  color: var(--aia-option-color, var(--aia-color-text-muted, #c1c4cb));
+}
+
+.empty {
+  color: var(--aia-option-color-selected, var(--aia-color-text-default, #fff));
+}
+
+.loading {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 10px;
+}
+
+.loadingBar {
+  width: 70%;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--aia-skeleton-bg, rgba(var(--aia-streak-rgb, 255, 255, 255), 0.08));
+}
+
+.loadingBar:nth-child(2) {
+  width: 50%;
+}
+
+.loadingBar:nth-child(3) {
+  width: 60%;
+}

@@ -1,0 +1,36 @@
+node_modules
+dist
+dist-core
+out-tsc
+*.tsbuildinfo
+apps/playground-angular/src/env.generated.ts
+apps/playground-angular/.env
+.env
+.env.local
+.envrc
+.DS_Store
+.npmrc
+repo-readme.md
+coverage
+
+# Angular tooling caches (ng-packagr, Angular CLI if added later)
+.angular
+.ng_pkg_build
+.ngcc_cache_lock_*
+
+# Jest cache (if a local cacheDirectory is configured)
+.jest-cache
+
+# Editor / manual backup files
+*.bak
+*.backup
+*.orig
+
+# The workspace has no top-level src/ — each package owns its own src/
+# under packages/*/src/. A stray /src/ at the root is always an editor
+# save-to-wrong-path accident; ignore it so it never lands in a commit.
+/src/
+
+# Terms the public-safety check looks for (scripts/check-public-safety.mjs).
+# Never commit this file: the list itself is private.
+.public-safety-denylist

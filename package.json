@@ -1,0 +1,33 @@
+{
+  "name": "ai-autocomplete-workspace",
+  "private": true,
+  "scripts": {
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "test:watch": "pnpm --filter @magicx-eng/ai-autocomplete-react test:watch",
+    "test:coverage": "pnpm -r test:coverage",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "biome check .",
+    "lint:fix": "biome check --fix .",
+    "format": "biome format --fix .",
+    "predev": "pnpm --filter @magicx-eng/ai-autocomplete-vanilla build && pnpm --filter @magicx-eng/ai-autocomplete-react build",
+    "dev": "pnpm --filter playground-react dev",
+    "predev:vanilla": "pnpm --filter @magicx-eng/ai-autocomplete-vanilla build",
+    "dev:vanilla": "pnpm --filter playground-vanilla dev",
+    "predev:angular": "pnpm --filter @magicx-eng/ai-autocomplete-vanilla build && pnpm --filter @magicx-eng/ai-autocomplete-angular build",
+    "dev:angular": "pnpm --filter playground-angular dev",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "changeset publish",
+    "smoke:angular": "pnpm --filter @magicx-eng/ai-autocomplete-vanilla build && pnpm --filter @magicx-eng/ai-autocomplete-angular build && SMOKE_SKIP_BUILD=1 node scripts/smoke-test-tarball.mjs && SMOKE_SKIP_BUILD=1 node scripts/smoke-test-angular-consumer.mjs",
+    "smoke:angular:tarball": "node scripts/smoke-test-tarball.mjs",
+    "smoke:angular:consumer": "node scripts/smoke-test-angular-consumer.mjs",
+    "release:local": "pnpm -r build && changeset publish"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.4.5",
+    "@changesets/cli": "^2.27.0",
+    "typescript": "^5.9.3"
+  },
+  "packageManager": "pnpm@10.30.3"
+}

@@ -1,0 +1,122 @@
+/* --- Time wheel (replaces the options grid for time suggestions) ---
+
+   One of three hand-maintained copies (vanilla styles.css, this file, Angular's
+   time-wheel.component.css). Only the class-naming layer differs — the
+   declarations must match, and `timeWheelParity.test.ts` fails the build if
+   they drift. See CLAUDE.md's duplicated-stylesheet rule.
+
+   Colours go through the same --aia-option-* chain as the option rows and the
+   calendar (see DateGrid.module.css for why). The 30px row height is
+   load-bearing: the component turns a column's scroll offset into a row as
+   `scrollTop / 30` (TIME_WHEEL_ROW_HEIGHT in the core), so it is not a token. */
+.timeWheel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 4px;
+}
+
+/* Announces the time to AT (the wheels themselves are aria-hidden). */
+.value {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.columns {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+}
+
+/* The one soft band the chosen time sits in, behind the wheels' top rows. */
+.band {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--aia-time-band-bg, rgba(var(--aia-streak-rgb, 255, 255, 255), 0.08));
+  pointer-events: none;
+}
+
+.column {
+  position: relative;
+  flex: 0 0 auto;
+  width: 44px;
+  /* Three rows show: the chosen one and the two after it. The bottom padding
+     lets the last row scroll up to the top; border-box keeps it inside those
+     90px, where it only adds scroll range, rather than adding 60px of visible
+     column below them. */
+  height: 90px;
+  padding-bottom: 60px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 34%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 34%, transparent 100%);
+}
+
+.column::-webkit-scrollbar {
+  display: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  scroll-snap-align: start;
+  font-family: inherit;
+  font-size: var(--aia-time-font-size, 15px);
+  font-variant-numeric: tabular-nums;
+  font-weight: 450;
+  line-height: 20px;
+  color: var(--aia-option-color, var(--aia-color-text-muted, #c1c4cb));
+  cursor: pointer;
+}
+
+.selected {
+  color: var(--aia-option-color-selected, var(--aia-color-text-default, #fff));
+  font-weight: 500;
+}
+
+.separator {
+  display: flex;
+  align-items: center;
+  height: 30px;
+  font-size: var(--aia-time-font-size, 15px);
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--aia-option-color-selected, var(--aia-color-text-default, #fff));
+}
+
+.done {
+  align-self: stretch;
+  height: 44px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 12px;
+  background: var(--aia-time-done-bg, var(--aia-done-bg, #e4e8f0));
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--aia-time-done-color, var(--aia-done-color, #2a3150));
+  cursor: pointer;
+  transition: background-color 150ms ease-out;
+}
+
+.done:hover {
+  background: var(--aia-time-done-bg-hover, var(--aia-done-bg-hover, #d8dde8));
+}

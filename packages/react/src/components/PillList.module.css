@@ -1,0 +1,10 @@
+.list {
+  position: relative;
+  z-index: 1;
+  pointer-events: auto;
+  display: inline-flex;
+  gap: 7px;
+  padding: 0 8px;
+  align-items: center;
+  vertical-align: middle;
+}

@@ -1,0 +1,100 @@
+{
+  "name": "@magicx-eng/ai-autocomplete-react",
+  "version": "0.67.2",
+  "description": "Intent-1 for React: add real-time AI suggestions to any text box and guide users to what your product can do, across search, commerce, agents, and more. Drop-in component or dropdown + hook.",
+  "homepage": "https://magicx.ai/intent-1/docs/react/getting-started",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/magicx-ai/intent-1-js.git",
+    "directory": "packages/react"
+  },
+  "bugs": {
+    "url": "https://github.com/magicx-ai/intent-1-js/issues",
+    "email": "eng-frontend@magicx.ai"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "REFERENCE.md"
+  ],
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc --noEmit",
+    "figma:check": "figma connect parse",
+    "figma:publish": "figma connect publish"
+  },
+  "peerDependencies": {
+    "react": ">=17.0.0",
+    "react-dom": ">=17.0.0"
+  },
+  "dependencies": {
+    "@magicx-eng/ai-autocomplete-vanilla": "workspace:*"
+  },
+  "devDependencies": {
+    "@figma/code-connect": "^1.4.7",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^12.1.5",
+    "@testing-library/react-hooks": "^8.0.1",
+    "@types/react": "^17.0.0",
+    "@types/react-dom": "^17.0.0",
+    "@vitejs/plugin-react": "^5.1.4",
+    "jsdom": "^28.1.0",
+    "msw": "^2.12.10",
+    "postcss": "^8.5.8",
+    "postcss-modules": "^6.0.1",
+    "react": "^17.0.2",
+    "react-dom": "^17.0.2",
+    "tsup": "^8.5.1",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.18"
+  },
+  "keywords": [
+    "react",
+    "react-component",
+    "react-autocomplete",
+    "react-search",
+    "ai-autocomplete",
+    "intent-1",
+    "autocomplete",
+    "ai",
+    "llm",
+    "ai-search",
+    "search",
+    "search-bar",
+    "site-search",
+    "natural-language-search",
+    "semantic-search",
+    "guided-search",
+    "query-builder",
+    "suggestions",
+    "typeahead",
+    "autosuggest",
+    "combobox",
+    "ecommerce",
+    "product-search",
+    "typescript"
+  ],
+  "author": "MagicX Inc. (https://magicx.ai/intent-1)",
+  "license": "MIT"
+}

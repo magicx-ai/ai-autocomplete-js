@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ci:
+    name: lint + build + typecheck + test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      # Build must precede test + typecheck — both depend on each
+      # workspace package's published entry points (vanilla's `dist/`
+      # contains the .js/.d.ts that react's tests and tsc resolve via
+      # the workspace `@magicx-eng/ai-autocomplete-vanilla` dep).
+      - run: pnpm -r build
+      - run: pnpm -r test
+      - run: pnpm typecheck
+
+  smoke-angular:
+    # Pre-publish smoke for the Angular package: pack tarballs, inspect them,
+    # then build a throwaway Angular 15 consumer app against the packed
+    # artifact. Runs in parallel with the main `ci` job. The consumer step
+    # uses `npm install` (not pnpm) inside a temp dir so the test reflects
+    # what real downstream consumers actually see.
+    name: smoke (angular tarball + consumer)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+      # The consumer smoke test runs a cold `npm install` of Angular 15 + its
+      # devDeps inside a throwaway fixture (npm, not pnpm — to mirror real
+      # downstream consumers). Cache npm's global download cache so that
+      # ~300-500 MB isn't re-fetched on every run. Keyed on the consumer script
+      # since that's where the fixture's dependency versions are declared.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-ng15-${{ hashFiles('scripts/smoke-test-angular-consumer.mjs') }}
+          restore-keys: npm-ng15-
+      - name: Tarball sanity check
+        run: pnpm smoke:angular:tarball
+      - name: Angular 15 consumer build
+        run: pnpm smoke:angular:consumer

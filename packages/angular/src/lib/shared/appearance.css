@@ -1,0 +1,813 @@
+/* Shared appearance layer for the standalone <ai-autocomplete-dropdown> (Tier
+   2/3). Mirrors the appearance block in ai-autocomplete.component.css so the
+   dropdown is fully themed even when the Tier 1 <ai-autocomplete> component
+   (which carries the same block) isn't on the page. Loaded via the dropdown
+   component's styleUrls; with ViewEncapsulation.None these rules are global.
+
+   The dropdown opts in by setting its own `mode` input, which adds the
+   `magicx-aia` class + `data-mode` to the dropdown root. */
+
+:where(.magicx-aia) {
+  box-sizing: border-box;
+}
+
+/*
+ * Consumer isolation. Everything the SDK renders sits under one of two roots
+ * it owns — the Tier 1 input wrapper and the dropdown — and every element
+ * under them rolls its author-level styles back to the browser defaults
+ * (`all: revert`) before the SDK's own rules apply. A page's element and
+ * universal rules (`button { … }`, `a { … }`, `* { … }`, a CSS reset, a
+ * framework's preflight) therefore never reach the widget.
+ *
+ * The selector is shaped for specificity (0,0,5) on purpose:
+ * - `:where(...)` contributes nothing, so the scope never outranks anything;
+ * - five `:not(html)` add one type-level unit each — enough to beat any
+ *   type-only page selector up to five compounds deep (`html body main form
+ *   button`), and still below every rule that names a class, attribute or id.
+ *   The SDK's own class rules, and a consumer's intentional overrides on the
+ *   `data-aia-*` hooks, therefore win exactly as before.
+ *
+ * Left alone: the roots' ancestors (the consumer's container), inline SVG
+ * (`revert` strips presentation attributes such as `stroke` and `d`, which
+ * would blank the icons), and the consumer's own submit button and whatever
+ * is inside it (`[data-aia-submit-slot]`). Custom properties are outside
+ * `all`, so `--aia-*` theming still flows in from the page.
+ *
+ * Every SDK rule must therefore carry at least one class or attribute; a
+ * type-only or `:where()`-only rule would lose to this one, and a rule inside
+ * a cascade layer would lose to it whatever its specificity.
+ * `packages/vanilla/tests/packaging/consumerIsolation.test.ts` enforces both
+ * and keeps the four copies of this block identical.
+ */
+:where(
+    [data-aia-input-wrapper],
+    [data-aia-input-wrapper] *,
+    [data-aia-dropdown],
+    [data-aia-dropdown] *
+  ):not(:where(svg, svg *, [data-aia-submit-slot], [data-aia-submit-slot] *)):not(html):not(
+    html
+  ):not(html):not(html):not(html),
+:where(
+    [data-aia-input-wrapper],
+    [data-aia-input-wrapper] *,
+    [data-aia-dropdown],
+    [data-aia-dropdown] *
+  ):not(:where(svg, svg *, [data-aia-submit-slot], [data-aia-submit-slot] *)):not(html):not(
+    html
+  ):not(html):not(html):not(html)::before,
+:where(
+    [data-aia-input-wrapper],
+    [data-aia-input-wrapper] *,
+    [data-aia-dropdown],
+    [data-aia-dropdown] *
+  ):not(:where(svg, svg *, [data-aia-submit-slot], [data-aia-submit-slot] *)):not(html):not(
+    html
+  ):not(html):not(html):not(html)::after {
+  all: revert;
+  box-sizing: border-box;
+}
+
+/* Inherited typography stops at the roots too. `revert` leaves an inherited
+   property to inherit, so a page's `body { line-height: 1.8; letter-spacing:
+   0.05em; text-transform: uppercase }` would still flow into the widget through
+   its container. The font itself (family, size, weight) and the text colour are
+   meant to come from the page — see --aia-font-family — so they keep
+   inheriting; the adjustments below return to their initial values at the two
+   roots and inherit from there. Same specificity as the reset above and after
+   it in source order, so it wins the tie on the roots. */
+:where([data-aia-input-wrapper], [data-aia-dropdown]):not(html):not(html):not(html):not(html):not(
+    html
+  ) {
+  line-height: normal;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-transform: none;
+  text-indent: 0;
+  text-align: start;
+  text-shadow: none;
+  font-style: normal;
+  font-variant: normal;
+  white-space: normal;
+  visibility: visible;
+  cursor: auto;
+}
+
+/* Inline SVG is outside the reset: `revert` would strip an icon's presentation
+   attributes (`stroke`, `d`, `fill="none"`) and blank it. A page's
+   `svg { display: block; max-width: 100%; margin: 0 auto; transition: … }`
+   would therefore still reach every icon, so the box properties a page puts
+   on `svg` are reverted here by name — never width, height, fill, the stroke
+   family, opacity or transform, which an icon carries as attributes. Size and
+   paint are pinned by class where the SDK draws an icon itself (the submit
+   arrow, the scroll chevron; option icons are sized by their own class rule).
+   The consumer's submit slot keeps its own icon styling. Same (0,0,5) as the
+   reset; the second rule is for a `* { transition }` reaching the paths. */
+:where([data-aia-input-wrapper] svg, [data-aia-dropdown] svg):not(
+    :where([data-aia-submit-slot] *)
+  ):not(html):not(html):not(html):not(html):not(html) {
+  display: revert;
+  vertical-align: revert;
+  position: revert;
+  inset: revert;
+  float: revert;
+  margin: revert;
+  padding: revert;
+  border: revert;
+  border-radius: revert;
+  outline: revert;
+  background: revert;
+  box-shadow: revert;
+  min-width: revert;
+  max-width: revert;
+  min-height: revert;
+  max-height: revert;
+  flex: revert;
+  transition: revert;
+  animation: revert;
+  rotate: revert;
+  scale: revert;
+  translate: revert;
+}
+:where([data-aia-input-wrapper] svg *, [data-aia-dropdown] svg *):not(
+    :where([data-aia-submit-slot] *)
+  ):not(html):not(html):not(html):not(html):not(html) {
+  transition: revert;
+  animation: revert;
+}
+
+/*
+ * Primitive color ramp — single source of truth, mirroring the Figma
+ * "Primitives" collection. INTERNAL: theme via the public --aia-* vars below,
+ * not these. Mode-independent (raw values; the same in light and dark).
+ */
+:where(.magicx-aia) {
+  --aia-primitive-neutral-0: #000000;
+  --aia-primitive-neutral-150: #1a1b1d;
+  --aia-primitive-neutral-250: #323232;
+  --aia-primitive-neutral-300: #333539;
+  --aia-primitive-neutral-400: #4a4a4a;
+  --aia-primitive-neutral-500: #505050;
+  --aia-primitive-neutral-700: #b0b0b0;
+  --aia-primitive-neutral-750: #bdbdbd;
+  --aia-primitive-neutral-900: #e7e7e7;
+  --aia-primitive-neutral-1000: #ffffff;
+  --aia-primitive-blue-50: #eef2ff;
+  --aia-primitive-neutral-750-a50: rgba(189, 189, 189, 0.51);
+  --aia-primitive-neutral-750-a25: rgba(189, 189, 189, 0.25);
+  /* One third of a25's alpha: the light-mode skeleton fill. */
+  --aia-primitive-neutral-750-a8: rgba(189, 189, 189, 0.083);
+  --aia-primitive-neutral-750-a35: rgba(189, 189, 189, 0.35);
+  --aia-primitive-neutral-750-a30: rgba(189, 189, 189, 0.3);
+  --aia-primitive-neutral-750-a15: rgba(189, 189, 189, 0.15);
+  /* a105 is a15 lightened 30% (0.15 -> 0.105) — a fainter tint of the same
+     gray, not a new color. Light mode only: over a WHITE surface a weaker
+     tint is lighter, but over the dark theme's black surface it would be
+     darker, so dark mode keeps a15. */
+  --aia-primitive-neutral-750-a105: rgba(189, 189, 189, 0.105);
+  --aia-primitive-neutral-700-a40: rgba(176, 176, 176, 0.4);
+  /* Exactly 0.5, unlike the older 750-a50 above (0.51). */
+  --aia-primitive-neutral-900-a50: rgba(231, 231, 231, 0.5);
+  --aia-primitive-neutral-400-a50: rgba(74, 74, 74, 0.5);
+}
+
+:where(.magicx-aia),
+:where(.magicx-aia[data-mode="light"]) {
+  --aia-surface: var(--aia-primitive-neutral-1000);
+  --aia-border: var(--aia-primitive-neutral-700);
+  /* Flat by default — no elevation on the input container. Consumers set
+     --aia-shadow to add one. */
+  --aia-shadow: none;
+  /* Half-strength stroke: neutral-900 (was #e5e7eb — snapped to palette,
+     Δ2) at 50% alpha over the surface, so the hairline lands exactly
+     halfway between its old value and the white behind it. */
+  --aia-dropdown-border: transparent; /* no stroke by default */
+  --aia-dropdown-shadow: none; /* flat by default */
+  --aia-pill-bg: var(--aia-primitive-neutral-750); /* per-pill opacity via getPillOpacity */
+  --aia-pill-color: var(--aia-primitive-neutral-300);
+  --aia-pill-font-size: 16px;
+  /* Smart Suggestion sparkle, matched text, and the shimmer's bright centre. */
+  --aia-smart-suggestion-accent: #b84549;
+  --aia-smart-suggestion-glint: #f3c4c5;
+  /* How strongly a half-built syllable at the end of a match shows the accent. */
+  --aia-option-match-partial-opacity: 0.45;
+  --aia-completed-pill-bg: var(--aia-primitive-neutral-750-a105);
+  --aia-completed-pill-bg-active: var(--aia-primitive-neutral-750-a35);
+  --aia-completed-pill-color: var(--aia-primitive-neutral-0);
+  --aia-option-bg: var(--aia-primitive-blue-50);
+  /* Option text: a softer grey than the parameter label above it. */
+  --aia-option-color: var(--aia-primitive-neutral-500);
+  /* The floating box's thin options scrollbar: track and thumb. */
+  --aia-scrollbar-track: rgba(15, 23, 42, 0.05);
+  --aia-scrollbar-thumb: rgba(15, 23, 42, 0.22);
+  --aia-option-color-selected: var(--aia-primitive-neutral-0);
+  --aia-option-font-size: 16px;
+  --aia-written-text-color: var(--aia-primitive-neutral-0);
+  /* The typed query keeps its full size; only the options box below it is
+     scaled down, so the query reads larger than the choices. */
+  --aia-written-text-font-size: 16px;
+  --aia-caret-color: var(--aia-written-text-color, #000000);
+  --aia-submit-bg: var(--aia-primitive-neutral-0);
+  --aia-submit-color: var(--aia-primitive-neutral-1000);
+  --aia-color-text-muted: #6b7280; /* off shared palette (slate) */
+  /* Loading bars sit at half the contrast of the surrounding chrome so they
+     read as a placeholder, not as content (a50 -> a25 over the light surface). */
+  --aia-skeleton-bg: var(--aia-primitive-neutral-750-a8);
+  --aia-streak-rgb: 99, 102, 241; /* off shared palette (indigo effect) */
+  /* Solid confirm fill: the pickers' Done buttons and a ticked multi-select
+     checkbox. A near-black gray on light, so white reads on it. */
+  --aia-confirm-bg: #262626;
+  --aia-confirm-bg-hover: #404040;
+  --aia-confirm-color: #ffffff;
+  /* The pickers' Done buttons: a soft blue-gray under dark navy text, the
+     pickers' shared Done style (the ticked checkbox keeps the solid
+     confirm fill above). */
+  --aia-done-bg: #e4e8f0;
+  --aia-done-bg-hover: #d8dde8;
+  --aia-done-color: #2a3150;
+  --aia-footer-hint-color: var(--aia-primitive-neutral-500);
+  --aia-footer-brand-color: var(--aia-primitive-neutral-700);
+  --aia-footer-badge-border: var(--aia-primitive-neutral-750-a50);
+}
+
+:where(.magicx-aia[data-mode="dark"]) {
+  --aia-surface: var(--aia-primitive-neutral-0);
+  --aia-border: var(--aia-primitive-neutral-500);
+  /* Flat by default — no elevation on the input container. Consumers set
+     --aia-shadow to add one. */
+  --aia-shadow: none;
+  /* Half-strength stroke — neutral-400 (was #484848 — snapped to palette,
+     Δ2) at 50% alpha; see the light-mode note above. */
+  --aia-dropdown-border: transparent; /* no stroke by default */
+  --aia-dropdown-shadow: none; /* flat by default */
+  --aia-pill-bg: var(--aia-primitive-neutral-750);
+  --aia-pill-color: var(--aia-primitive-neutral-700);
+  --aia-pill-font-size: 16px;
+  /* Smart Suggestion sparkle, matched text, and the shimmer's bright centre. */
+  --aia-smart-suggestion-accent: #e0787b;
+  --aia-smart-suggestion-glint: #ffe1e1;
+  /* Deliberately still a15 while light mode moved to a105: the fill is a light
+     gray tinting the surface, so thinning it lightens over white but DARKENS
+     over this theme's black. Lightening the dark chip means a stronger tint,
+     which is a design call, not a mechanical one — left for design to make. */
+  --aia-completed-pill-bg: var(--aia-primitive-neutral-750-a15);
+  --aia-completed-pill-bg-active: var(--aia-primitive-neutral-750-a35);
+  --aia-completed-pill-color: var(--aia-primitive-neutral-1000);
+  --aia-option-bg: var(--aia-primitive-neutral-250);
+  /* Option text: a softer grey than the parameter label above it. */
+  --aia-option-color: var(--aia-primitive-neutral-750);
+  --aia-scrollbar-track: rgba(255, 255, 255, 0.08);
+  --aia-scrollbar-thumb: rgba(255, 255, 255, 0.28);
+  --aia-option-color-selected: var(--aia-primitive-neutral-1000);
+  --aia-option-font-size: 16px;
+  --aia-written-text-color: var(--aia-primitive-neutral-1000);
+  --aia-written-text-font-size: 16px;
+  --aia-caret-color: var(--aia-written-text-color, #ffffff);
+  --aia-submit-bg: var(--aia-primitive-neutral-1000);
+  --aia-submit-color: var(--aia-primitive-neutral-0);
+  --aia-color-text-muted: #c1c4cb; /* off shared palette (slate) */
+  /* Half as light against the dark surface as the old neutral-300 fill — the
+     dark-mode counterpart of the light theme's a50 -> a25 step-down. */
+  --aia-skeleton-bg: var(--aia-primitive-neutral-150);
+  --aia-streak-rgb: 255, 255, 255;
+  /* The light theme's solid confirm fill, inverted: a soft gray (not white,
+     which glares on the dark surface) under dark text. */
+  --aia-confirm-bg: #a6a6a6;
+  --aia-confirm-bg-hover: #b8b8b8;
+  --aia-confirm-color: #000000;
+  /* Done keeps the dark theme's confirm colors. */
+  --aia-done-bg: var(--aia-confirm-bg);
+  --aia-done-bg-hover: var(--aia-confirm-bg-hover);
+  --aia-done-color: var(--aia-confirm-color);
+  --aia-footer-hint-color: var(--aia-primitive-neutral-700);
+  --aia-footer-brand-color: var(--aia-primitive-neutral-500);
+  --aia-footer-badge-border: var(--aia-primitive-neutral-500);
+}
+
+/* Footer band — the option list runs *under* the dropdown footer and dissolves
+   into it, instead of being cut off mid-row above it. The band is the footer's
+   own height — its top inset (--aia-footer-gap) + --aia-footer-row-height:
+   - the options grid reserves it as bottom padding, so the last option can
+     still be scrolled fully clear of the footer;
+   - --aia-grid-overlap-bottom (the band + the 8px stack gap) pulls the footer
+     back up over that band;
+   - the footer's background is the fade: transparent at the band's top edge,
+     the full dropdown surface at its bottom, so a row dissolves as it passes
+     behind. Its hint and branding groups sit on a 65%-opaque fill of their
+     own (--aia-footer-chip-bg) so they stay legible across it.
+   Lives here rather than with the dropdown's own rules so the
+   optionsPosition="above" reset below always follows it in the cascade. */
+[data-aia-dropdown] {
+  /* Height of the footer's hint / branding row — the badge is its tallest item
+     (the kbd is shorter and centers against it). The band derives from it, so
+     restyling the badge's height keeps the overlap in step. */
+  --aia-footer-row-height: 23px;
+  --aia-footer-band: calc(var(--aia-footer-gap, 12px) + var(--aia-footer-row-height, 23px));
+  --aia-grid-scroll-bottom: var(--aia-footer-band);
+  --aia-grid-overlap-bottom: calc(-1 * (var(--aia-footer-band) + 8px));
+  /* How far above the band the fade starts. */
+  --aia-footer-fade-lead: 20px;
+  --aia-footer-fade-inset: calc(-1 * var(--aia-footer-fade-lead)) 0 0;
+}
+
+/* In the dropdown, the parameter label reads as a section header for the
+   options beneath it — not an outlined chip floating over them. It drops the
+   pill's inner horizontal padding and left-aligns its text with the option
+   text below, which sits 10px in from the dropdown's content edge. The label's
+   own list wrapper carries that 10px so the text lands exactly on the option
+   text's left edge. */
+[data-aia-dropdown] [data-aia-pillbar] .aia-pill-list {
+  padding-inline: 10px;
+}
+[data-aia-dropdown] [data-aia-pillbar] .aia-pill {
+  justify-content: flex-start;
+  border-inline-width: 0;
+  padding-inline: 0;
+  padding-block: 5px;
+}
+
+/* The reserved band the footer overlaps. Declared here, apart from the grid
+   primitive, because it is the dropdown's concern rather than the grid's — and
+   it once lived inside a `@layer layout` block, where a consumer's unlayered
+   reset zeroed it silently. No SDK rule is layered any more (the isolation
+   rule above is unlayered, and a layered rule would lose to it). */
+[data-aia-dropdown] .aia-grid[data-scroll] {
+  padding-top: var(--aia-grid-scroll-top, 0);
+  padding-bottom: var(--aia-grid-scroll-bottom, 0);
+  margin-top: var(--aia-grid-overlap-top, 0);
+  margin-bottom: var(--aia-grid-overlap-bottom, 0);
+}
+
+/* The fade. Painted on a pseudo-element rather than the footer box so it can
+   start --aia-footer-fade-lead above the band's top edge: a row is then already
+   dissolving by the time it reaches the hint / branding line, instead of
+   crossing it at half strength. --aia-surface is what the dropdown paints
+   itself with, so theming the surface retints the fade with it. z-index: -1
+   keeps it under the footer's own content but, via the footer's stacking
+   context, above the option rows.
+   The gradient is solid from the footer's top edge, so no option shows
+   behind the hint, badge or scroll arrow. */
+[data-aia-dropdown] [data-aia-footer]::before {
+  content: "";
+  position: absolute;
+  inset: var(--aia-footer-fade-inset, -20px 0 0);
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    var(--aia-surface, #ffffff) var(--aia-footer-fade-lead, 20px)
+  );
+}
+
+/* The glass surface is translucent — there's no solid color to dissolve into,
+   and a fill behind the hint / branding would paint an opaque patch on a
+   frosted panel. Both opt out. */
+[data-aia-dropdown][data-aia-surface="glass"] {
+  --aia-footer-chip-bg: transparent;
+}
+
+[data-aia-dropdown][data-aia-surface="glass"] [data-aia-footer]::before {
+  display: none;
+}
+
+/* optionsPosition: dropdown above the input. Two forms are supported:
+   1. ancestor form — Tier 1 sets data-options-position on the .magicx-aia
+      container; the dropdown is a descendant.
+   2. self form — the standalone dropdown sets data-options-position (and,
+      via its `mode` input, magicx-aia + data-mode) on its OWN root. The self
+      form out-specifies the dropdown's base `top: 100%`, so it wins regardless
+      of stylesheet load order. */
+:where(.magicx-aia[data-options-position="above"]) [data-aia-dropdown],
+[data-aia-dropdown][data-options-position="above"] {
+  /* The stack is reversed here (the footer sits on top of the list), so the
+     reserved band and the overlap flip to the top edge. */
+  --aia-grid-scroll-bottom: 0px;
+  --aia-grid-overlap-bottom: 0px;
+  --aia-grid-scroll-top: var(--aia-footer-band);
+  --aia-grid-overlap-top: calc(-1 * (var(--aia-footer-band) + 8px));
+  --aia-footer-fade-inset: 0 0 calc(-1 * var(--aia-footer-fade-lead));
+  top: auto;
+  bottom: 100%;
+  margin-top: 0;
+  margin-bottom: 6px;
+}
+
+/* Declared after the optionsPosition="above" block on purpose: that rule's
+   second selector ([data-aia-dropdown][data-options-position="above"]) has the
+   same two-attribute specificity as this one, so source order is what decides
+   which wins when a strip is present in an above-positioned dropdown. */
+/* Product strip present: the footer no longer sits on the scrolling option
+   list — the strip is between them — so there is nothing to ride up over and
+   nothing to reserve. Zeroing the band HERE, where it is defined, is the fix:
+   the pull is a property of "footer directly over the list", not of the grid,
+   and any section rendered after the grid would otherwise inherit it and land
+   on top of the last option row. Both edges are zeroed because
+   optionsPosition="above" flips which one is in play. */
+[data-aia-dropdown][data-aia-has-products] {
+  --aia-grid-scroll-bottom: 0px;
+  --aia-grid-overlap-bottom: 0px;
+  --aia-grid-scroll-top: 0px;
+  --aia-grid-overlap-top: 0px;
+  /* The fade exists to dissolve rows sliding under the footer. With the strip
+     in between it has nothing to dissolve and would just wash over the cards. */
+  --aia-footer-fade-lead: 0px;
+  /* Nor does the footer's row need to fill a band that is not reserved: it
+     holds that height only to cover the band (the footer-row rule), and here
+     an empty row would just leave a blank strip under the cards. */
+  --aia-footer-row-min-height: 0px;
+}
+
+:where(.magicx-aia[data-options-position="above"]) [data-aia-dropdown] .aia-stack,
+[data-aia-dropdown][data-options-position="above"] .aia-stack {
+  flex-direction: column-reverse;
+}
+
+/* The footer now sits on top of the list, so its breathing room flips to the
+   bottom edge — the side the option rows scroll under. */
+:where(.magicx-aia[data-options-position="above"]) [data-aia-dropdown] [data-aia-footer],
+[data-aia-dropdown][data-options-position="above"] [data-aia-footer] {
+  padding: 0 0 var(--aia-footer-gap, 12px) 8px;
+}
+
+/* ...and the fade runs the other way, out of the footer and down into the list. */
+:where(.magicx-aia[data-options-position="above"]) [data-aia-dropdown] [data-aia-footer]::before,
+[data-aia-dropdown][data-options-position="above"] [data-aia-footer]::before {
+  background: linear-gradient(
+    to top,
+    transparent,
+    var(--aia-surface, #ffffff) var(--aia-footer-fade-lead, 20px)
+  );
+}
+
+:where(.magicx-aia[data-options-position="above"]) [data-aia-dropdown] .magicx-aia-footer,
+[data-aia-dropdown][data-options-position="above"] .magicx-aia-footer {
+  flex-direction: column-reverse;
+}
+
+/* Desktop footer is opaque: the option list clips at the footer's edge instead
+   of showing through it — the scroll cue lives in the last visible row's own
+   text instead (the option scroll-hint rule). Mobile keeps the fade. Declared
+   last, and carrying the unwrapped above-position selector some copies use
+   (so it ties that rule's higher specificity and wins on cascade order);
+   the glass surface still hides this pseudo-element entirely. */
+@media (min-width: 769px) {
+  [data-aia-dropdown] [data-aia-footer]::before,
+  [data-aia-dropdown][data-options-position="above"] [data-aia-footer]::before,
+  :where(.magicx-aia[data-options-position="above"]) [data-aia-dropdown] [data-aia-footer]::before {
+    inset: 0;
+    background: var(--aia-surface, #ffffff);
+  }
+}
+
+/* Fitted to the visible viewport. When the open panel would run past the
+   screen's edge (a phone's keyboard, a short window), the core's viewportFit
+   controller sets data-aia-fit and caps the panel at the space that is left
+   (--aia-dropdown-fit-height). The section stack becomes the one scroll box:
+   the options grid drops its own row cap, so options, product strip and
+   footer scroll together and the strip is reached by scrolling past the last
+   option instead of being cut off below it. Nothing slides under the footer
+   any more, so its reserved band goes, as it does with a product strip.
+   Declared last: the two-attribute selector ties the unwrapped
+   above-position rule some copies carry, and must win it on source order. */
+[data-aia-dropdown][data-aia-fit] {
+  max-height: var(--aia-dropdown-fit-height, none);
+  --aia-grid-scroll-bottom: 0px;
+  --aia-grid-overlap-bottom: 0px;
+  --aia-grid-scroll-top: 0px;
+  --aia-grid-overlap-top: 0px;
+  --aia-footer-fade-lead: 0px;
+  --aia-footer-row-min-height: 0px;
+}
+
+/* The stack is the panel's flex child, so it shrinks to the cap and scrolls.
+   It reaches 6px into the panel's side padding on each side: the product row
+   hangs that far outside the stack (its cards' hover fill), and a scroll box
+   clips sideways as well as down. The scrollbar is hidden, as the grid's is. */
+[data-aia-dropdown][data-aia-fit] > .aia-stack {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-inline: -6px;
+  padding-inline: 6px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+[data-aia-dropdown][data-aia-fit] > .aia-stack::-webkit-scrollbar {
+  display: none;
+}
+
+/* Sections keep their own height and overflow the stack instead. Flex items
+   shrink by default, and one that clips (the pill bar is overflow: hidden)
+   has no content floor to stop it — it collapsed to nothing. */
+[data-aia-dropdown][data-aia-fit] > .aia-stack > * {
+  flex-shrink: 0;
+}
+
+/* The grid shows every row and leaves the scrolling to the stack. Not a
+   scroll box at all, so a swipe that starts on an option scrolls the panel. */
+[data-aia-dropdown][data-aia-fit] .aia-grid[data-scroll] {
+  max-height: none;
+  overflow: visible;
+}
+
+/* A calendar is the exception to "sections keep their own height": a month
+   cut off mid-week reads as broken, and nothing shows that the rest is a
+   scroll away. So it gives instead: its weeks squeeze to share the space that
+   is left (the datepicker's weeks rule, which sets the floor), and only below
+   that floor does the stack scroll. */
+[data-aia-dropdown][data-aia-fit] [data-aia-datepicker] {
+  flex-shrink: 1;
+  min-height: 0;
+}
+
+/* Angular only: the calendar's host element sits between the stack and the
+   calendar. Left as a box it would be the stack's flex item, at its own
+   height like every other section, and the calendar inside it could not give
+   anything back. */
+[data-aia-dropdown][data-aia-fit] > .aia-stack > aia-date-grid {
+  display: contents;
+}
+
+/* The footer goes while a calendar is fitted. Its keyboard hint and badge
+   would take a week and a half of rows from a month that is already short of
+   room, and the calendar's own bottom padding then closes the panel. */
+[data-aia-dropdown][data-aia-fit]:has([data-aia-datepicker]) [data-aia-footer] {
+  display: none;
+}
+
+[data-aia-dropdown][aria-multiselectable="true"] {
+  --aia-grid-scroll-bottom: 0px;
+  --aia-grid-overlap-bottom: 0px;
+  --aia-grid-scroll-top: 0px;
+  --aia-grid-overlap-top: 0px;
+  --aia-footer-fade-lead: 0px;
+  --aia-footer-row-min-height: 0px;
+}
+
+/* A multi-select shows three rows and scrolls the rest, in every layout (one
+   column, two columns, phone), so its Done button always sits right under
+   the third row. The planned cap (--aia-grid-max-height) still wins when it
+   is smaller: three rows of options or fewer. --aia-option-peek (a unitless
+   number of rows, 0 or more, default 0, set by the consumer on the widget or
+   any ancestor) shows that much of the next row when the list scrolls; the
+   planned cap carries it too, but only for a list that scrolls, so a list of
+   three or fewer is never padded out. max() reads a negative as 0. A value
+   with a unit makes the calc invalid and the cap is lost: nothing here can
+   catch that, and the reference says so. */
+[data-aia-dropdown][aria-multiselectable="true"] .aia-grid[data-scroll] {
+  max-height: min(
+    var(--aia-grid-max-height, 120px),
+    calc((3 + max(0, var(--aia-option-peek, 0))) * var(--aia-option-row-height, 37px))
+  );
+}
+
+/* Fitted to the viewport, every other grid hands its scrolling to the panel,
+   which would carry Done off screen with the rows. A multi-select keeps its
+   own three-row scroll box, and gives up rows before the panel has to scroll,
+   so Done stays in view. */
+[data-aia-dropdown][data-aia-fit][aria-multiselectable="true"] .aia-grid[data-scroll] {
+  flex-shrink: 1;
+  min-height: var(--aia-option-row-height, 37px);
+  max-height: min(
+    var(--aia-grid-max-height, 120px),
+    calc((3 + max(0, var(--aia-option-peek, 0))) * var(--aia-option-row-height, 37px))
+  );
+  overflow-y: auto;
+}
+
+/* Floating options box (2026-11). The panel reads as a light sheet under the
+   text: no footer, only the parameter being asked (sentence case), "skip" at
+   the header row's trailing edge, and roomier rows. With no footer there is
+   no band for the rows to slide under, so it is zeroed in every layout.
+   Declared last so it follows every rule that sets the band. Mirrored in all
+   four appearance copies; floatingOptionsParity.test.ts pins them together. */
+[data-aia-dropdown] [data-aia-footer] {
+  display: none;
+}
+/* Doubled attribute: ties the above-position rule's specificity and wins on
+   source order, so both edges are zeroed whichever side the panel opens on. */
+[data-aia-dropdown][data-aia-dropdown] {
+  --aia-grid-scroll-bottom: 0px;
+  --aia-grid-overlap-bottom: 0px;
+  --aia-grid-scroll-top: 0px;
+  --aia-grid-overlap-top: 0px;
+  --aia-footer-fade-lead: 0px;
+  --aia-footer-row-min-height: 0px;
+}
+[data-aia-dropdown] [data-aia-pillbar] [data-aia-pill]:not([data-aia-pill-active]) {
+  display: none;
+}
+/* One label, one placeholder: the loading skeletons carry no data-aia-pill, so
+   the rule above leaves them alone. Keep the first and hide the rest. */
+[data-aia-dropdown] [data-aia-pillbar] [data-aia-pill-skeleton] ~ [data-aia-pill-skeleton] {
+  display: none;
+}
+[data-aia-dropdown] [data-aia-pillbar] [data-aia-pill-scroll] {
+  flex: 0 1 auto;
+  mask-image: none;
+  -webkit-mask-image: none;
+}
+/* The live label reads at full strength. The pill's positional opacity ramp
+   is a custom property the pill's own rule reads, so this plain declaration
+   wins by specificity, and the pill's entrance fade and a loading chip's
+   skeleton fades still animate over it. */
+[data-aia-dropdown] [data-aia-pillbar] [data-aia-pill][data-aia-pill-active] {
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: var(--aia-param-label-font-size, 17px);
+  font-weight: 500;
+  opacity: 1;
+}
+/* A flex container has no ::first-letter; the label is plain text, so an
+   inline block lays it out the same and lets it take a capital. A Smart
+   Suggestion header keeps its flex layout: its gap and centring hold the
+   sparkle beside the text. */
+[data-aia-dropdown]
+  [data-aia-pillbar]
+  [data-aia-pill][data-aia-pill-active]:not([data-aia-smart-suggestion]) {
+  display: inline-block;
+}
+[data-aia-dropdown]
+  [data-aia-pillbar]
+  [data-aia-pill][data-aia-pill-active]:not([data-aia-smart-suggestion])::first-letter {
+  text-transform: uppercase;
+}
+[data-aia-dropdown] [data-aia-pillbar] [data-aia-skip] {
+  padding-inline: 8px;
+  font-size: var(--aia-skip-font-size, 13.5px);
+}
+/* Roomier rows: 15px above and below each option instead of 8px. The
+   row height feeds the visible-rows cap (planOptionsGrid), so it moves with
+   the padding; picture and parameter-line rows add the same padding to their
+   own heights. Tokens on the themed root at zero specificity, like the rest,
+   so a consumer's value wins and the classic block below can restore its own. */
+:where(.magicx-aia) {
+  --aia-option-padding-block: 15px;
+  --aia-option-row-height: calc(21px + 2 * var(--aia-option-padding-block));
+}
+/* The panel hugs its options (panelHugWidth): as wide as the widest option
+   times the columns, plus the panel's padding and 36px of breathing room,
+   never under the header row (the whole label and "skip") or the minimum,
+   nor over the full width. Desktop only: on a phone the panel keeps the
+   full width. The width is set only on a panel of plain options; pickers and
+   product strips stay full width. The rules below skip optionsStyle:
+   "classic", which keeps the full-width panel, the fitted Done and the
+   chevron. */
+@media (min-width: 769px) {
+  [data-aia-dropdown][data-aia-hug]:not(:where([data-aia-options-style="classic"] *)) {
+    inset-inline-end: auto;
+    width: clamp(
+      min(var(--aia-panel-min-width, 160px), 100%),
+      var(--aia-panel-fit-width, 100%),
+      100%
+    );
+  }
+}
+/* While the panel glides to a new width (panelMorph.ts), its new content is
+   laid out at the width it lands at, so it never rewraps under the glide:
+   wider, the panel, which clips, reveals it as it opens; narrower, it starts
+   at its final width instead of squeezing frame by frame. The leaving copy
+   keeps its own width. */
+[data-aia-dropdown][data-aia-glide-width]
+  > :not(.magicx-aia-panel-ghost):not([data-aia-scroll-arrow]) {
+  min-width: var(--aia-glide-content-width, auto);
+  max-width: var(--aia-glide-content-width, none);
+}
+/* The All row's tile shows the first options' pictures together: two side by
+   side, three as a tall half and two quarters, four in a 2x2 grid. Each is
+   cropped to its cell, since a contained picture would leave the cells
+   mostly empty. */
+[data-aia-option] [data-aia-collage] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+}
+[data-aia-option] [data-aia-collage="3"],
+[data-aia-option] [data-aia-collage="4"] {
+  grid-template-rows: 1fr 1fr;
+}
+[data-aia-option] [data-aia-collage="3"] > img:first-child {
+  grid-row: 1 / span 2;
+}
+[data-aia-option] [data-aia-collage] > img {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  object-fit: cover;
+}
+/* Done spans the panel, whatever the panel's width. */
+[data-aia-dropdown]:not(:where([data-aia-options-style="classic"] *)) [data-aia-multi-done] {
+  width: var(--aia-multi-done-width, 100%);
+}
+/* A long list shows a thin scrollbar on its right edge instead of the
+   "more below" chevron: the same button (scrollArrow.ts), drawn as a 3px
+   rounded thumb on a faint track, placed and sized by the inline
+   --aia-scroll-track-* / --aia-scroll-thumb-* vars. Shown whenever the list
+   overflows (data-aia-scrollable), at the top, mid-scroll and at the end;
+   it takes no clicks, the list scrolls by wheel, touch and keyboard. */
+[data-aia-dropdown]:not(:where([data-aia-options-style="classic"] *)) [data-aia-scroll-arrow] {
+  top: var(--aia-scroll-track-top, 0px);
+  right: var(--aia-scroll-track-right, 0px);
+  bottom: auto;
+  left: auto;
+  width: 3px;
+  height: var(--aia-scroll-track-height, 0px);
+  margin: 0 2px 0 0;
+  border-radius: 3px;
+  background: var(--aia-scrollbar-track, rgba(15, 23, 42, 0.05));
+  pointer-events: none;
+  animation: none;
+  transition: opacity 200ms ease-out;
+}
+[data-aia-dropdown]:not(:where([data-aia-options-style="classic"] *)) [data-aia-scroll-arrow] svg {
+  display: none;
+}
+[data-aia-dropdown]:not(:where([data-aia-options-style="classic"] *))
+  [data-aia-scroll-arrow]::after {
+  content: "";
+  position: absolute;
+  top: var(--aia-scroll-thumb-top, 0px);
+  left: 0;
+  width: 100%;
+  height: var(--aia-scroll-thumb-height, 0px);
+  border-radius: 3px;
+  background: var(--aia-scrollbar-thumb, rgba(15, 23, 42, 0.22));
+}
+[data-aia-dropdown]:not(:where([data-aia-options-style="classic"] *))
+  [data-aia-scroll-arrow][data-aia-visible] {
+  pointer-events: none;
+  opacity: 0;
+}
+[data-aia-dropdown]:not(:where([data-aia-options-style="classic"] *))
+  [data-aia-scroll-arrow][data-aia-scrollable] {
+  opacity: 1;
+}
+/* Room between the last row and Done, so the last line reads clear of it. */
+[data-aia-dropdown]:not(:where([data-aia-options-style="classic"] *)) [data-aia-multi-actions] {
+  padding-top: 14px;
+}
+/* End floating options box. */
+
+/* Classic options box (optionsStyle: "classic"): the panel as it was
+   before the floating box: it unfolds out of the input with a stroke, at
+   full size. Generated from the values the floating-box changes replaced;
+   keep in step across the vanilla, React and Angular copies. */
+/* The attribute may sit on the themed root itself (Tier 1) or on an ancestor
+   of it: a standalone dropdown given `mode` carries `.magicx-aia` on its own
+   root, below the element the consumer marks classic. Both forms are zero
+   specificity and come after the floating tokens, so they win on order while
+   a consumer's own value still beats them. */
+:where(.magicx-aia[data-aia-options-style="classic"]),
+:where(.magicx-aia[data-aia-options-style="classic"][data-mode="light"]),
+:where([data-aia-options-style="classic"] .magicx-aia),
+:where([data-aia-options-style="classic"] .magicx-aia[data-mode="light"]) {
+  --aia-dropdown-border: var(--aia-primitive-neutral-900-a50);
+  --aia-option-font-size: 16px;
+  /* Full-size rows with classic's own 8px padding. The first two selectors
+     match in dark mode too, so the rows hold in both. */
+  --aia-option-padding-block: 8px;
+  --aia-option-row-height: 37px;
+}
+:where(.magicx-aia[data-aia-options-style="classic"][data-mode="dark"]),
+:where([data-aia-options-style="classic"] .magicx-aia[data-mode="dark"]) {
+  --aia-dropdown-border: var(--aia-primitive-neutral-400-a50);
+  --aia-option-font-size: 16px;
+}
+:where(.magicx-aia[data-aia-options-style="classic"][data-options-position="above"])
+  [data-aia-dropdown],
+:where([data-aia-options-style="classic"]) [data-aia-dropdown][data-options-position="above"] {
+  transform-origin: 50% 100%;
+}
+:where([data-aia-options-style="classic"]) [data-aia-dropdown] [data-aia-pillbar] .aia-pill {
+  padding-block: 5px;
+}
+:where([data-aia-options-style="classic"])
+  [data-aia-dropdown][aria-multiselectable="true"]
+  .aia-grid[data-scroll] {
+  max-height: min(
+    var(--aia-grid-max-height, 120px),
+    calc((3 + max(0, var(--aia-option-peek, 0))) * var(--aia-option-row-height, 37px))
+  );
+}
+:where([data-aia-options-style="classic"])
+  [data-aia-dropdown][data-aia-fit][aria-multiselectable="true"]
+  .aia-grid[data-scroll] {
+  min-height: var(--aia-option-row-height, 37px);
+  max-height: min(
+    var(--aia-grid-max-height, 120px),
+    calc((3 + max(0, var(--aia-option-peek, 0))) * var(--aia-option-row-height, 37px))
+  );
+}
+:where([data-aia-options-style="classic"])
+  [data-aia-dropdown]
+  [data-aia-pillbar]
+  [data-aia-pill][data-aia-pill-active] {
+  font-size: var(--aia-param-label-font-size, 13.5px);
+}
+:where([data-aia-options-style="classic"]) [data-aia-dropdown] [data-aia-pillbar] [data-aia-skip] {
+  padding-inline: 8px;
+  font-size: var(--aia-skip-font-size, 13.5px);
+}
