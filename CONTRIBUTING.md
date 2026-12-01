@@ -6,7 +6,8 @@ three npm packages — `@magicx-eng/ai-autocomplete-vanilla`, `-react` and
 
 ## Setup
 
-You need Node.js 18 or later and pnpm 8 or later.
+You need Node.js 24 (the version in `.nvmrc`) and pnpm 10 (the version in
+`package.json`'s `packageManager`; `corepack enable` installs it for you).
 
 ```bash
 pnpm install

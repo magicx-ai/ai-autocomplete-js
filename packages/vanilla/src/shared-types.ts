@@ -134,7 +134,11 @@ export interface Suggestion {
   required: boolean;
   options?: SuggestionOption[];
   type?: SuggestionType;
-  /** Set on some suggestions: true when options complete the typed word, false when they follow the typed text. */
+  /**
+   * How the options relate to the typed text, when the server says: true
+   * when they complete the last typed word, false when they follow the typed
+   * text. Absent when the server does not say.
+   */
   completes_word?: boolean;
   /**
    * Asks for the Smart Suggestion look (sparkle and shimmer) on an ordinary
