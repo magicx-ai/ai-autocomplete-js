@@ -124,7 +124,7 @@ jobs:
       # needed — `pnpm publish` requests a short-lived token from npm using
       # the OIDC JWT minted via `id-token: write` above. npm verifies the
       # JWT against the trusted publisher config on each package
-      # (org=magicx-ai, repo=intent-1-js, workflow=release.yml)
+      # (org=magicx-ai, repo=ai-autocomplete-js, workflow=release.yml)
       # and issues a publish token scoped to this run. Provenance
       # attestations are generated automatically.
       - name: Create release PR or publish

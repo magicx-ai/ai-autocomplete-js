@@ -1,4 +1,4 @@
-# intent-1-js
+# ai-autocomplete-js
 
 This monorepo contains the JavaScript and TypeScript SDKs for Intent-1, a guided autocomplete experience with pill-based input and dropdown suggestions.
 
@@ -32,8 +32,8 @@ Parallel native implementations live in their own repos (no shared runtime code;
 ## Quickstart
 
 ```bash
-git clone git@github.com:magicx-ai/intent-1-js.git
-cd intent-1-js
+git clone git@github.com:magicx-ai/ai-autocomplete-js.git
+cd ai-autocomplete-js
 pnpm install
 pnpm dev               # React playground at http://localhost:5173
 pnpm dev:vanilla       # Vanilla playground at http://localhost:5174
@@ -64,7 +64,7 @@ All commands run from the repo root.
 ## Layout
 
 ```
-intent-1-js/
+ai-autocomplete-js/
 ├── packages/
 │   ├── vanilla/                # @magicx-eng/ai-autocomplete-vanilla
 │   ├── react/                  # @magicx-eng/ai-autocomplete-react

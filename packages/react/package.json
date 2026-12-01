@@ -5,11 +5,11 @@
   "homepage": "https://magicx.ai/intent-1/docs/react/getting-started",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/magicx-ai/intent-1-js.git",
+    "url": "git+https://github.com/magicx-ai/ai-autocomplete-js.git",
     "directory": "packages/react"
   },
   "bugs": {
-    "url": "https://github.com/magicx-ai/intent-1-js/issues",
+    "url": "https://github.com/magicx-ai/ai-autocomplete-js/issues",
     "email": "eng-frontend@magicx.ai"
   },
   "main": "./dist/index.js",

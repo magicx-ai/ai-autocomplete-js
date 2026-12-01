@@ -1,4 +1,4 @@
-# intent-1-js
+# ai-autocomplete-js
 
 ## Project Overview
 
@@ -44,7 +44,7 @@ The component communicates with a server endpoint to progressively build structu
 ## Workspace Layout
 
 ```
-intent-1-js/                           # repo root (pnpm workspace)
+ai-autocomplete-js/                               # repo root (pnpm workspace)
 ├── pnpm-workspace.yaml                        # packages: ["packages/*", "apps/*"]
 ├── package.json                               # private workspace root; scripts run via `pnpm -r` / `pnpm --filter`
 ├── tsconfig.base.json                         # shared compiler options
