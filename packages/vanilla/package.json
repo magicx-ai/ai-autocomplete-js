@@ -1,6 +1,6 @@
 {
   "name": "@magicx-eng/ai-autocomplete-vanilla",
-  "version": "0.81.2",
+  "version": "0.81.3",
   "description": "Intent-1 for any text box: real-time AI suggestions that guide users to what your product can do, across search, commerce, agents, and more. Framework-agnostic JavaScript/TypeScript SDK with drop-in, dropdown-only, and headless modes.",
   "homepage": "https://magicx.ai/intent-1/docs/vanilla/getting-started",
   "repository": {
