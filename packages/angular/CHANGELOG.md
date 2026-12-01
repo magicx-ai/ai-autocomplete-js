@@ -1,5 +1,13 @@
 # @magicx-eng/ai-autocomplete-angular
 
+## 0.65.3
+
+### Patch Changes
+
+- 5c34115: The package now links to its public source repository and issue tracker.
+- Updated dependencies [5c34115]
+  - @magicx-eng/ai-autocomplete-vanilla@0.81.3
+
 ## 0.65.2
 
 ### Patch Changes

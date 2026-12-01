@@ -1,5 +1,11 @@
 # @magicx-eng/ai-autocomplete-vanilla
 
+## 0.81.3
+
+### Patch Changes
+
+- 5c34115: The package now links to its public source repository and issue tracker.
+
 ## 0.81.2
 
 ### Patch Changes
