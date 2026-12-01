@@ -1,15 +1,8 @@
-import { CDN_HOSTS, DEFAULT_SUGGEST_ENDPOINT } from "./auth";
+import { imageCdnOriginFor } from "./endpoints";
 
 /** The image CDN origin (always https) for a suggest endpoint, or null when it has none. */
 export function imageCdnOrigin(endpoint: string | undefined): string | null {
-  let host: string;
-  try {
-    host = new URL(endpoint ?? DEFAULT_SUGGEST_ENDPOINT).host;
-  } catch {
-    return null;
-  }
-  const cdnHost = CDN_HOSTS.get(host);
-  return cdnHost ? `https://${cdnHost}` : null;
+  return imageCdnOriginFor(endpoint);
 }
 
 /** One hint per document and origin, re-inserted rather than duplicated. */

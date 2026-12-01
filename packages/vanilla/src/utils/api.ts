@@ -10,13 +10,8 @@ import type {
   RecentlySuggested,
   SkippedParamState,
 } from "../shared-types";
-import {
-  buildApiKeyAuthHeader,
-  buildHeaders,
-  DEFAULT_SUGGEST_ENDPOINT,
-  getTokenManager,
-  isAccessTokenConfig,
-} from "./auth";
+import { buildApiKeyAuthHeader, buildHeaders, getTokenManager, isAccessTokenConfig } from "./auth";
+import { suggestEndpoint } from "./endpoints";
 import { toWireIdentifiedParams } from "./identifiedParams";
 import { withSkippedParams } from "./skippedParams";
 
@@ -197,7 +192,7 @@ export async function fetchSuggestions(
     options.searchId,
     options.fullAnswer,
   );
-  const endpoint = apiConfig?.endpoint ?? DEFAULT_SUGGEST_ENDPOINT;
+  const endpoint = suggestEndpoint(apiConfig);
   const response = await postWithAuth(endpoint, JSON.stringify(body), apiConfig, options.signal);
   if (!response.ok) {
     throw new Error(`API error: ${response.status} ${response.statusText}`);
@@ -266,7 +261,7 @@ export async function fetchLocationPlaces(
   query: string,
   options: {
     apiConfig?: APIConfig;
-    /** One per search-then-pick, so the provider bills it as one session. */
+    /** One per search-then-pick, grouping those searches with the pick that ends them. */
     sessionToken: string;
     language?: string;
     signal?: AbortSignal;

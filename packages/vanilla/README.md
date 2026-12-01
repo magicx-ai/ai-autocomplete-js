@@ -273,7 +273,7 @@ A suggestion with `type: { kind: "multi_select" }` shows checkbox options and a 
 
 ### Location search
 
-A location parameter the server sends without options gets a search field that looks up any city or address through the MagicX server. If `apiConfig.endpoint` points at a proxy with its own path, set `apiConfig.locationEndpoint` too. `locationSearch: false` takes typed text only, and an `optionOverrides` entry for the parameter replaces the search. Details: [REFERENCE.md](https://unpkg.com/@magicx-eng/ai-autocomplete-vanilla/REFERENCE.md), under "Location search".
+A location parameter the server sends without options gets a search field that looks up any city or address through the location search endpoint (the hosted service's by default). If `apiConfig.endpoint` points at a proxy with its own path, set `apiConfig.locationEndpoint` too. `locationSearch: false` takes typed text only, and an `optionOverrides` entry for the parameter replaces the search. Details: [REFERENCE.md](https://unpkg.com/@magicx-eng/ai-autocomplete-vanilla/REFERENCE.md), under "Location search"; to replace every endpoint, see "Using your own server" there.
 
 ## Tier 2: Dropdown Only
 
@@ -477,8 +477,15 @@ A discriminated union: `APIKeyConfig | AccessTokenConfig`.
   endpoint: "https://api.ai-autocomplete.com/api/suggest", // optional, this is the default
   appIdentifier: "my-app",      // optional
   headers: { "X-Custom": "v" }, // optional
+  // Optional; each defaults to the endpoint's sibling (…/suggest → …/locations/autocomplete,
+  // …/telemetry/events, …/starting-state). Set them when endpoint does not end in /suggest.
+  locationEndpoint: "https://search.example.com/v1/places",
+  telemetryEndpoint: "https://search.example.com/v1/events",
+  startingStateEndpoint: "https://search.example.com/v1/start",
 }
 ```
+
+Every endpoint is replaceable, so the SDK can talk to your own server: see "Using your own server" in [REFERENCE.md](https://unpkg.com/@magicx-eng/ai-autocomplete-vanilla/REFERENCE.md).
 
 #### Access Token Mode
 
@@ -637,50 +644,7 @@ On a phone or tablet, the shopper can put the keyboard away to see the whole dro
 
 ### Selector Hooks
 
-For styling beyond the CSS variables, target these stable `data-aia-*` attributes:
-
-| Attribute | Element |
-|---|---|
-| `[data-aia-input-wrapper]` | Wrapper around the editor area and the submit button — one of the two roots the SDK isolates from page CSS (the dropdown is the other) |
-| `[data-aia-editor]` | Editor area wrapping the contentEditable + inline pill list |
-| `[data-aia-input]` | The contentEditable `<div>` that owns typed text and bold completed params. Replaces the previous `[data-aia-textarea]` selector. |
-| `[data-aia-pill-list-container]` | Inline sibling of the editor that holds unfilled-suggestion pills |
-| `[data-aia-submit]` | Submit button |
-| `[data-aia-pill]` | Each unfilled-suggestion pill |
-| `[data-aia-pillbar]` | Pill bar container inside the dropdown |
-| `[data-aia-pill-scroll]` | Scrollable pill region inside the bar — carries the horizontal scroll and right-edge fade mask |
-| `[data-aia-skip]` | The pill bar's "skip" button: at the header's trailing edge, or alone at the end of a skip-only row. Tune via `--aia-skip-font-size` / `--aia-skip-color` / `--aia-skip-color-hover` / `--aia-skip-hover-bg` |
-| `[data-aia-hint-el]` | The empty box's hint: the lead-in and the first starting options, one at a time. Tune via `--aia-hint-color` / `--aia-hint-font-weight` / `--aia-hint-icon-opacity` |
-| `[data-aia-option]` | Each suggestion option |
-| `[data-aia-scroll-arrow]` | The "more below" arrow on the dropdown — carries `data-aia-visible` while shown |
-| `[data-aia-dropdown]` | The dropdown root (listbox). Carries `data-aia-has-products` while the product strip has cards, and `data-aia-fit` while it is fitted to a short screen (see [Short screens](#short-screens)). |
-| `[data-aia-datepicker]` | The calendar, rendered in place of the option list for a date parameter |
-| `[data-aia-time-wheel]` | The time wheel, rendered in place of the option list for a time parameter |
-| `[data-aia-location]` | The location search, rendered in place of the option list for a location parameter without options (`[data-aia-location-input]` is its field, `[data-aia-location-row]` each place) |
-| `[data-aia-date-month]` | The "March 2026" header label |
-| `[data-aia-date-prev]` / `[data-aia-date-next]` | The month arrows |
-| `[data-aia-date-grid]` | The 7-column grid of day cells |
-| `[data-aia-date-cell]` | Each day cell. Also carries `[data-aia-option]`, so option-level styling applies to both bodies |
-| `[data-aia-products]` | Product strip section (label + row) |
-| `[data-aia-products-row]` | The horizontally scrolling row of cards |
-| `[data-aia-product]` | Each product card |
-| `[data-aia-product-placeholder]` | Media tile showing the placeholder pictogram (`productImageFallback: "image"`) after a missing/blank URL or load error. The existing hook is unchanged. |
-| `[data-aia-product-initial]` | The media tile itself when it shows the title initial (`productImageFallback: "initial"`). Decorative (`aria-hidden="true"`); target it to style the background, color, font size and border radius. |
-
-Completed params render as inline `<strong>` elements inside the editor. Override their weight with `[data-aia-input] strong { font-weight: 700; }` — a selector that names the editor wins without `!important`, while a bare `strong { … }` page rule is kept out by the isolation reset.
-
-The vanilla core also exposes stable BEM class names (`magicx-aia-*`); both can be used.
-
-```css
-/* Solid (non-glass) dropdown */
-#my-autocomplete [data-aia-dropdown] {
-  background: #fff;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-  backdrop-filter: none;
-}
-```
-
----
+For styling beyond the CSS variables, the stable `data-aia-*` attributes to target are listed in [REFERENCE.md](https://unpkg.com/@magicx-eng/ai-autocomplete-vanilla/REFERENCE.md), under "Selector hooks".
 
 ## Sessions
 
@@ -763,4 +727,11 @@ Tier 3 exposes the pieces: `state.optionQuery` is the phrase, and `state.isSearc
 
 ## License
 
-MIT.
+The SDK in this repository is licensed under the [MIT License](./LICENSE).
+
+By default the SDK sends requests to the hosted Intent-1 service operated by
+MagicX. That server call is modular: every endpoint is configurable, and the
+default can be replaced with a self-hosted or third-party server (see
+["Using your own server"](./REFERENCE.md#using-your-own-server)).
+
+The hosted Intent-1 service is a separate service, governed by MagicX's own Terms & Conditions, not by the SDK's license. The MIT license covers the SDK code only. No rights in the hosted service or in any server-side method are granted through it.

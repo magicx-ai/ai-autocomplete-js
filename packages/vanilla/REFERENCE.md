@@ -644,8 +644,8 @@ locations is the server's call: it marks them `type: { kind: "location" }`.
 - **With options** (a catalog with a `city` field, say), it is an ordinary
   option list. Nothing changes.
 - **Without options**, the dropdown shows a search field instead. Typing in it
-  searches places through the MagicX server, which proxies a location provider,
-  and lists what it finds; any city, address or landmark can be picked.
+  searches places through the location search endpoint and
+  lists what it finds; any city, address or landmark can be picked.
   What the user types in the main input is searched there too, cut to its
   place-name end ("going to paris" searches "paris"; "to san fran" searches
   "san fran"). Typing in the field itself takes over until it loses focus, and
@@ -849,6 +849,53 @@ The full input also accepts `--aia-input-radius` and `--aia-written-text-font-we
 
 Tokens for the option thumbnail, the item count and the chip's picture (the README's "Option pictures and counts" note describes what each draws). The tile is sized by `--aia-option-image-size` (40px), rounded by `--aia-option-image-radius` (12px), spaced by `--aia-option-image-gap` (12px) and filled by `--aia-option-image-bg` (default: `--aia-skeleton-bg`) as a placeholder until its picture loads (or if the picture fails); a loaded picture is scaled to fit rather than cropped and sits on the dropdown's background, and one narrower than the tile is rounded on its own corners by `--aia-option-picture-radius` (6px); in a grid with pictures, an icon row draws its glyph at `--aia-option-tile-icon-size` (1.5em) so it holds the picture column; the count reads `--aia-option-count-font-size` (12px), `--aia-option-count-color` and `--aia-option-count-opacity` (0.6); the chip's tile reads `--aia-chip-image-size` (1.25em of the chip's font), `--aia-chip-image-radius` (4px) and `--aia-chip-image-bg` (default: `--aia-skeleton-bg`), the placeholder fill shown until the picture loads; a loaded picture narrower than the tile narrows it to the picture's own width, so the radius rounds the picture.
 
+## Selector hooks
+
+For styling beyond the CSS variables, target these stable `data-aia-*` attributes:
+
+| Attribute | Element |
+|---|---|
+| `[data-aia-input-wrapper]` | Wrapper around the editor area and the submit button — one of the two roots the SDK isolates from page CSS (the dropdown is the other) |
+| `[data-aia-editor]` | Editor area wrapping the contentEditable + inline pill list |
+| `[data-aia-input]` | The contentEditable `<div>` that owns typed text and bold completed params. Replaces the previous `[data-aia-textarea]` selector. |
+| `[data-aia-pill-list-container]` | Inline sibling of the editor that holds unfilled-suggestion pills |
+| `[data-aia-submit]` | Submit button |
+| `[data-aia-pill]` | Each unfilled-suggestion pill |
+| `[data-aia-pillbar]` | Pill bar container inside the dropdown |
+| `[data-aia-pill-scroll]` | Scrollable pill region inside the bar — carries the horizontal scroll and right-edge fade mask |
+| `[data-aia-skip]` | The pill bar's "skip" button: at the header's trailing edge, or alone at the end of a skip-only row. Tune via `--aia-skip-font-size` / `--aia-skip-color` / `--aia-skip-color-hover` / `--aia-skip-hover-bg` |
+| `[data-aia-hint-el]` | The empty box's hint: the lead-in and the first starting options, one at a time. Tune via `--aia-hint-color` / `--aia-hint-font-weight` / `--aia-hint-icon-opacity` |
+| `[data-aia-option]` | Each suggestion option |
+| `[data-aia-scroll-arrow]` | The "more below" arrow on the dropdown — carries `data-aia-visible` while shown |
+| `[data-aia-dropdown]` | The dropdown root (listbox). Carries `data-aia-has-products` while the product strip has cards, and `data-aia-fit` while it is fitted to a short screen (see [Short screens](#short-screens)). |
+| `[data-aia-datepicker]` | The calendar, rendered in place of the option list for a date parameter |
+| `[data-aia-time-wheel]` | The time wheel, rendered in place of the option list for a time parameter |
+| `[data-aia-location]` | The location search, rendered in place of the option list for a location parameter without options (`[data-aia-location-input]` is its field, `[data-aia-location-row]` each place) |
+| `[data-aia-date-month]` | The "March 2026" header label |
+| `[data-aia-date-prev]` / `[data-aia-date-next]` | The month arrows |
+| `[data-aia-date-grid]` | The 7-column grid of day cells |
+| `[data-aia-date-cell]` | Each day cell. Also carries `[data-aia-option]`, so option-level styling applies to both bodies |
+| `[data-aia-products]` | Product strip section (label + row) |
+| `[data-aia-products-row]` | The horizontally scrolling row of cards |
+| `[data-aia-product]` | Each product card |
+| `[data-aia-product-placeholder]` | Media tile showing the placeholder pictogram (`productImageFallback: "image"`) after a missing/blank URL or load error. The existing hook is unchanged. |
+| `[data-aia-product-initial]` | The media tile itself when it shows the title initial (`productImageFallback: "initial"`). Decorative (`aria-hidden="true"`); target it to style the background, color, font size and border radius. |
+
+Completed params render as inline `<strong>` elements inside the editor. Override their weight with `[data-aia-input] strong { font-weight: 700; }` — a selector that names the editor wins without `!important`, while a bare `strong { … }` page rule is kept out by the isolation reset.
+
+The vanilla core also exposes stable BEM class names (`magicx-aia-*`); both can be used.
+
+```css
+/* Solid (non-glass) dropdown */
+#my-autocomplete [data-aia-dropdown] {
+  background: #fff;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  backdrop-filter: none;
+}
+```
+
+---
+
 ## Visitor id kept by the SDK
 
 Without `visitorId`, the SDK can keep the id for you. Pass `analyticsConsent` so it knows the visitor's choice: `true` (allowed), `false` (declined), or `undefined` (not answered yet). Once allowed, it keeps a UUID v4 in the first-party cookie `aia_vid` for a year, renewed on use; declined, it removes that cookie. This needs the feature to be enabled for your account, and nothing is stored without `analyticsConsent`.
@@ -883,3 +930,65 @@ onSubmit: (result) => {
 ```
 
 The id of the last search the current tab handed off (a submit or a product pick) is also kept in `sessionStorage` under `aia:last-search`, as `{ id, at }`, where `at` is when it was handed off, in milliseconds since the epoch.
+
+## Using your own server
+
+By default the SDK sends its requests to the hosted Intent-1 service. Every
+endpoint is replaceable through `apiConfig`, so the widget can talk to your own
+server, a proxy, or a third-party service instead.
+
+| Request | Method and URL | Option | Default |
+|---|---|---|---|
+| Suggestions | `POST {endpoint}` | `endpoint` | the hosted service's `…/api/suggest` |
+| Starting state (only with `productId`) | `GET {base}/{productId}/{language}` | `startingStateEndpoint` (the base) | beside `endpoint`: `…/starting-state` |
+| Location search | `POST {locationEndpoint}` | `locationEndpoint` | beside `endpoint`: `…/locations/autocomplete` |
+| Telemetry events | `POST {telemetryEndpoint}` | `telemetryEndpoint` | beside `endpoint`: `…/telemetry/events` |
+
+"Beside `endpoint`" means the `/suggest` at the end of the endpoint's path is
+replaced, keeping its origin, any path prefix and query
+(`https://search.example.com/v1/suggest` → `https://search.example.com/v1/telemetry/events`).
+When `endpoint` does not end in `/suggest` and one of the other options is not
+set, that request is not sent:
+
+- **Telemetry:** no events are sent.
+- **Starting state:** it is asked for with an ordinary suggestion request (empty query) instead.
+- **Location search:** the field takes typed text only.
+
+```js
+new AIAutocomplete(document.querySelector("#search"), {
+  apiConfig: {
+    endpoint: "https://search.example.com/v1/complete",
+    // Needed because the endpoint above does not end in /suggest:
+    telemetryEndpoint: "https://search.example.com/v1/events",
+    startingStateEndpoint: "https://search.example.com/v1/start",
+    locationEndpoint: "https://search.example.com/v1/places",
+  },
+});
+```
+
+The suggestion, location search and telemetry requests carry the same
+headers: `Content-Type: application/json`, your `apiConfig.headers`,
+`X-App-Identifier` when `appIdentifier` is set, and an `Authorization` header
+from your API key or access token. The starting-state GET carries none of
+them and no credentials, so it can be served from a cache. With your own
+endpoint, the SDK opens no connection to the hosted service's hosts, including
+the image CDN it otherwise warms up; images load from whatever URLs your
+responses carry.
+
+What each request sends and expects:
+
+- **Suggestions:** the request body is `AutocompleteRequest` and the response
+  `AutocompleteResponse`, both exported as types by
+  `@magicx-eng/ai-autocomplete-vanilla`. The response's optional `custom_fields`
+  block is described in [The catalog report](#the-catalog-report-customfields).
+- **Starting state:** the response is the same `AutocompleteResponse`; see
+  [Starting state](#starting-state). `{language}` is the lowercase primary
+  language subtag (`es` for `es-MX`), or `zh-TW` for Traditional Chinese; the
+  segment is left off when the language tag has no usable subtag.
+- **Location search:** the body is `{ query, session_token, language }` and the
+  response `{ places: [{ id, name, secondary? }] }` (the `LocationPlace` type).
+  A 404 turns the search off for the rest of the session; see
+  [Location search](#location-search).
+- **Telemetry:** a fire-and-forget body of `source`, `session_id`, `type`, `at`
+  and `query_data`, plus `visitor_id`, `search_id`, `request_id` and
+  `language` when known. The response is ignored.
