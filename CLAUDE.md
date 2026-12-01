@@ -50,13 +50,17 @@ ai-autocomplete-js/                               # repo root (pnpm workspace)
 ├── tsconfig.base.json                         # shared compiler options
 ├── tsconfig.json                              # project references (IDE-only)
 ├── biome.json                                 # one lint/format config for the whole repo
-├── lessons.md, README.md, CLAUDE.md
+├── README.md                                  # user-facing: what it is, install, quick start
+├── CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md, LICENSE
+├── lessons.md, CLAUDE.md
+├── .github/dependabot.yml                     # weekly grouped updates; Angular 15 / TS 4.9 majors ignored
+├── .github/ISSUE_TEMPLATE/                    # bug / feature forms; questions go to Discussions
 ├── .github/workflows/
 │   ├── ci.yml                                 # pnpm -r lint typecheck test build
 │   ├── public-safety.yml                      # keeps private names out (scripts/check-public-safety.mjs)
 │   ├── release.yml                            # Changesets: version PR, then publish
 │   ├── claude.yml                             # @claude mentions (repo members only)
-│   └── claude-code-review.yml                 # Claude review on ready PRs (skipped for forks)
+│   └── claude-code-review.yml                 # Claude review on ready PRs (skipped for forks and Dependabot)
 ├── packages/
 │   ├── vanilla/                               # @magicx-eng/ai-autocomplete-vanilla
 │   │   ├── package.json                       # real manifest (no workspace deps)

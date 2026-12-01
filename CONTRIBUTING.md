@@ -35,8 +35,54 @@ To talk to the hosted API instead, copy the playground's `.env.example` to
 `MAGICX_API_ENDPOINT` to `https://api.ai-autocomplete.com/api/suggest`, and
 `MAGICX_AUTH_SCHEME` to `Bearer`.
 
+## Workspace scripts
+
+All commands run from the repository root.
+
+| Command | Description |
+|---|---|
+| `pnpm dev` | React playground (port 5173) |
+| `pnpm dev:vanilla` | Vanilla playground (port 5174) |
+| `pnpm dev:angular` | Angular playground (port 5175) |
+| `pnpm -r build` | Build all packages and playgrounds in dependency order |
+| `pnpm --filter <pkg> build` | Build one package (e.g. `--filter @magicx-eng/ai-autocomplete-vanilla`) |
+| `pnpm -r test` | Run every package's test suite |
+| `pnpm test:watch` | Vitest watch mode (React package) |
+| `pnpm typecheck` | `tsc --noEmit` per package |
+| `pnpm lint` / `pnpm lint:fix` | Biome check / auto-fix |
+| `pnpm changeset` | Record a version bump for the next release |
+
+## Layout
+
+```
+packages/
+  vanilla/            @magicx-eng/ai-autocomplete-vanilla — the core
+  react/              @magicx-eng/ai-autocomplete-react
+  angular/            @magicx-eng/ai-autocomplete-angular (pins TypeScript 4.9)
+apps/
+  playground-react/   Vite dev app
+  playground-vanilla/ Vite dev app
+  playground-angular/ Angular CLI dev app
+.changeset/           pending version bumps
+```
+
+The vanilla core is a three-layer composition (state, logic, render). The React
+and Angular packages run it in headless mode and add each framework's idioms.
+[CLAUDE.md](CLAUDE.md) has the full architecture, domain concepts and
+conventions; [packages/angular/CONTRIBUTING.md](packages/angular/CONTRIBUTING.md)
+explains the Angular package's TypeScript pin.
+
+## Releases
+
+Versioning and publishing run through [Changesets](https://github.com/changesets/changesets).
+A pull request that changes a published package includes a changeset
+(`pnpm changeset`). After it merges, the release workflow opens or updates a
+"chore: version packages" pull request; merging that one publishes the bumped
+packages to npm, with provenance. See [.changeset/README.md](.changeset/README.md).
+
 ## Pull requests
 
+- Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 - Keep each pull request to one change, and add a test for every bug you fix.
 - If the change affects a published package, run `pnpm changeset` and commit
   the file it writes. It records the version bump and the changelog line.
