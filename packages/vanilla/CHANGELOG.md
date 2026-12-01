@@ -1,5 +1,11 @@
 # @magicx-eng/ai-autocomplete-vanilla
 
+## 0.81.4
+
+### Patch Changes
+
+- fd2184f: The `completes_word` doc comment now says when the field is absent.
+
 ## 0.81.3
 
 ### Patch Changes

@@ -1,5 +1,12 @@
 # @magicx-eng/ai-autocomplete-react
 
+## 0.67.4
+
+### Patch Changes
+
+- Updated dependencies [fd2184f]
+  - @magicx-eng/ai-autocomplete-vanilla@0.81.4
+
 ## 0.67.3
 
 ### Patch Changes
