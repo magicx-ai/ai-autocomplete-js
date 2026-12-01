@@ -380,10 +380,12 @@ The fourth, and the one the Simulator never showed: the scroll arrow — a nativ
 ### [Tooling] Run `biome check --write` on the files you changed, never on whole directories
 **Mistake:** `biome check --write packages/*/src` also applied a safe fix to an unrelated file (`uiStrings.ts`: `Object.prototype.hasOwnProperty.call` became `Object.hasOwn`), which the vanilla build target does not support, so the build and typecheck failed.
 **Fix:** Pass only the changed files (`git status --short | awk '{print $2}' | xargs pnpm exec biome check --write`) and read `git diff --stat` before committing.
+**Repeated (2026-12, open-source cleanup):** `biome check --write packages apps scripts` after a many-file edit made the same `uiStrings.ts` change; `pnpm lint` reports it only as information, so nothing but the `.d.ts` build caught it. Read this file before starting, and run a fixer on a clean checkout of `main` first if you are unsure what it will touch.
 
 ### [Tooling] The review gate inspects a command before any of it runs
 **Mistake:** Wrote the `review-loop-pass` marker and ran `git push` in one chained Bash command. The `PreToolUse` gate checks the marker before the command starts, so it saw no approval and blocked the whole chain, marker write included.
 **Fix:** Write the marker in its own command, then push or `gh pr create` in the next.
+**Repeated (2026-12):** same chain, same block. A related trap: the gate reads `HEAD` from the session's working directory, not from a `cd` inside the command, so pushing a repository outside the working directories checks the wrong commit. Push from a worktree under the session's repository, where the shell stays, instead.
 
 ### [CSS] Two layouts that "look the same when everything fits" may not be the same layout
 **Mistake:** The viewport-fit controller latched `data-aia-fit` until the panel closed, on the reasoning that fitted and unfitted look identical whenever everything fits. They don't: the fitted layout lifts the options grid's row cap, so a long option list is drawn in full and the product strip moves below it. A panel fitted at 100% zoom and then zoomed out to 50% (or with the keyboard closed, or the page scrolled) kept the full list and hid the strip in a window with room to spare.
@@ -483,9 +485,3 @@ The fourth, and the one the Simulator never showed: the scroll arrow — a nativ
 **Mistake:** The refocus after a pick did two jobs nobody had written down. It re-latched the held-open panel when a pick left it empty for a moment (a skip of the last question, Done on the last checkbox list), and it re-placed the caret after the editor's rebuild collapsed a selection left inside it. Without the focus, the first closes the panel for good and the second reports caret 0, which also closes it. An integration test written for the second passed with the fix removed, because jsdom does not keep that selection through the rebuild; only reverting the fix showed it.
 **Fix:** `HoldOpenController.through` keeps the latch across a pick, and `settlePickFocus` (and the core's blur after a tapped pick) removes a caret left in an unfocused editor. The caret rule is tested on the helper directly (`tests/dom/pickFocus.test.ts`).
 **General principle:** Before removing a side-effecting call, list what else depended on it having run. Revert each fix once and watch its test fail before trusting the test.
-
-
-### [Tooling] `biome check --write` over whole directories rewrites files you never touched
-**Mistake:** After a cleanup across many files, ran `biome check --write packages apps scripts` to format the edited ones. Biome also applied its safe fixes everywhere, among them `Object.prototype.hasOwnProperty.call(…)` → `Object.hasOwn(…)` in `uiStrings.ts`. The vanilla package's `lib` is below ES2022, so the `.d.ts` build failed with TS2550 on a file no one had edited. `pnpm lint` (no `--write`) only reports that fix as information, so it never showed up in CI.
-**Fix:** Restored the file. To see what a `--write` run will touch, run it on a clean checkout of `main` first; only `uiStrings.ts` changed there.
-**General principle:** Give `biome check --write` (and any other auto-fixer) only the files you changed: `biome check --write $(git diff --name-only)`. After running one, diff for files outside your change before committing.

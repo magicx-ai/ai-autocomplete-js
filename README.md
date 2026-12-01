@@ -26,8 +26,8 @@ Parallel native implementations live in their own repos (no shared runtime code;
 
 ## Prerequisites
 
-- [Node.js](https://nodejs.org/) >= 18
-- [pnpm](https://pnpm.io/) >= 8
+- [Node.js](https://nodejs.org/) 24 (see `.nvmrc`)
+- [pnpm](https://pnpm.io/) 10 (see `packageManager` in `package.json`)
 
 ## Quickstart
 
