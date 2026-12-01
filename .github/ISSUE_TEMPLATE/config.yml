@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and ideas
+    url: https://github.com/magicx-ai/ai-autocomplete-js/discussions
+    about: Ask how to do something, or share what you built.
+  - name: Report a security vulnerability
+    url: https://github.com/magicx-ai/ai-autocomplete-js/security/advisories/new
+    about: Please report security issues privately, not in a public issue.
+  - name: Documentation
+    url: https://magicx.ai/intent-1/docs/react/getting-started
+    about: Guides for the React, Angular and vanilla packages.

@@ -1,0 +1,48 @@
+name: Bug report
+description: Something in one of the SDKs doesn't work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please don't include API keys or other secrets.
+        For a security issue, use **Security → Report a vulnerability** instead of an issue.
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      options:
+        - "@magicx-eng/ai-autocomplete-react"
+        - "@magicx-eng/ai-autocomplete-angular"
+        - "@magicx-eng/ai-autocomplete-vanilla"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Package version
+      placeholder: e.g. 0.67.3
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: The smallest code that shows the problem helps most — a StackBlitz or CodeSandbox link is ideal.
+      placeholder: |
+        1. Render `<AIAutocomplete … />` with …
+        2. Type …
+        3. See …
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser, framework and version
+      placeholder: e.g. Chrome 131, React 19.1, Next.js 15

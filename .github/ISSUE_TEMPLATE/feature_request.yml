@@ -1,0 +1,24 @@
+name: Feature request
+description: Suggest an improvement to the SDKs.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the use case first; we may know a way to do it already.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like the SDK to do?
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      multiple: true
+      options:
+        - "@magicx-eng/ai-autocomplete-react"
+        - "@magicx-eng/ai-autocomplete-angular"
+        - "@magicx-eng/ai-autocomplete-vanilla"
