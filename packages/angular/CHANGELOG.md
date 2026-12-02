@@ -1,5 +1,19 @@
 # @magicx-eng/ai-autocomplete-angular
 
+## 0.65.5
+
+### Patch Changes
+
+- a2fbd09: Every endpoint the SDK calls is now configurable. `apiConfig` gains `telemetryEndpoint` and `startingStateEndpoint`, next to the existing `endpoint` and `locationEndpoint`; unset, each defaults to the `endpoint`'s sibling exactly as before. With no configuration, every request goes where it went before. For an `endpoint` that does not end in `/suggest`, telemetry is no longer sent unless `telemetryEndpoint` is set (it used to be posted to the suggestion endpoint itself). The READMEs describe the hosted service as the default rather than a requirement, add a "Using your own server" section to each REFERENCE.md, and clarify licensing: the MIT license covers the SDK; the hosted service is separate.
+- e80f834: An option no longer stays invisible after a pick until you hover it. In Chrome, when the pointer left the options box before the next question arrived, one of the new options could stay on the first frame of its entrance (transparent) until something repainted it. The entrance looks the same as before.
+- a56624f: The floating options box's scrollbar no longer appears in the middle of the box, over the options, until you hover. It now follows the panel's right edge when the panel's width changes.
+- 0bbdf44: The README's License section links to the hosted service's Terms & Conditions, and "Using your own server" says more precisely what the starting-state request sends.
+- Updated dependencies [a2fbd09]
+- Updated dependencies [e80f834]
+- Updated dependencies [a56624f]
+- Updated dependencies [0bbdf44]
+  - @magicx-eng/ai-autocomplete-vanilla@0.82.0
+
 ## 0.65.4
 
 ### Patch Changes
