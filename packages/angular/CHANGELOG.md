@@ -1,5 +1,15 @@
 # @magicx-eng/ai-autocomplete-angular
 
+## 0.65.6
+
+### Patch Changes
+
+- b9f2420: Multi-select checkboxes are always visible: an unpicked box draws its own border (`--aia-checkbox-border`, default the option text at 65%) instead of the dropdown border, which stores often set faint or transparent, so the box only showed on hover.
+- c9d4ac2: A chip that empties the search no longer turns grey: every chip in the box is the same colour. It keeps its "×" to remove it, and the `magicx-aia-segment--blocking` class. The `--aia-blocking-chip-opacity` token is gone.
+- Updated dependencies [b9f2420]
+- Updated dependencies [c9d4ac2]
+  - @magicx-eng/ai-autocomplete-vanilla@0.82.1
+
 ## 0.65.5
 
 ### Patch Changes

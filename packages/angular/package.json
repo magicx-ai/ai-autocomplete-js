@@ -1,6 +1,6 @@
 {
   "name": "@magicx-eng/ai-autocomplete-angular",
-  "version": "0.65.5",
+  "version": "0.65.6",
   "description": "Intent-1 for Angular: add real-time AI suggestions to any text box and guide users to what your product can do, across search, commerce, agents, and more. Standalone component or controller + directive, with Reactive Forms support.",
   "homepage": "https://magicx.ai/intent-1/docs/angular/getting-started",
   "repository": {
