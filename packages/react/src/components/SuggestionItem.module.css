@@ -35,15 +35,25 @@
      on the inner content instead (next rule). */
 }
 
+/* Each entrance keyframe also moves `outline-offset`, which draws nothing here
+   (the content has no outline). It is there because Chrome runs an animation
+   of only opacity or transform apart from normal painting, and a row whose
+   entrance was still running that way when the panel's dissolve around it
+   ended could stay on its first frame (transparent and 7px low) until
+   something repainted it: with the pointer off the panel after a pick, an
+   option stayed invisible until it was hovered. An animation that also moves
+   a property Chrome paints normally runs with normal painting. */
 @keyframes fadeIn {
   from {
     opacity: 0;
+    outline-offset: 0.5px;
   }
 }
 
 @keyframes riseIn {
   from {
     transform: translateY(7px);
+    outline-offset: 0.5px;
   }
 }
 
