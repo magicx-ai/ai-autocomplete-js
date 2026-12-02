@@ -1,19 +1,8 @@
 import type { AccessTokenConfig, APIConfig, APIKeyConfig } from "../shared-types";
 import { TokenManager } from "./tokenManager";
 
-/** Default backend origin used when apiConfig.endpoint is not set. */
-export const DEFAULT_API_ORIGIN = "https://api.ai-autocomplete.com";
-export const DEFAULT_SUGGEST_ENDPOINT = `${DEFAULT_API_ORIGIN}/api/suggest`;
-
-/**
- * The CDN in front of each of our API hosts. It serves the API host's starting
- * state at the same paths, and every option and product image. Any other
- * endpoint (localhost, a consumer's own proxy) has no CDN.
- */
-export const CDN_HOSTS: ReadonlyMap<string, string> = new Map([
-  ["api.ai-autocomplete.com", "cdn.ai-autocomplete.com"],
-  ["dev-api.ai-autocomplete.com", "dev-cdn.ai-autocomplete.com"],
-]);
+// The default URLs live in ./endpoints; re-exported here, where they were first exported.
+export { CDN_HOSTS, DEFAULT_API_ORIGIN, DEFAULT_SUGGEST_ENDPOINT } from "./endpoints";
 
 // Keyed by getAccessToken function reference (stable across React re-renders)
 const tokenManagers = new WeakMap<AccessTokenConfig["getAccessToken"], TokenManager>();

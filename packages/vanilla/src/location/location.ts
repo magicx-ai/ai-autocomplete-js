@@ -1,5 +1,5 @@
 import type { APIConfig, SuggestionOption } from "../shared-types";
-import { DEFAULT_SUGGEST_ENDPOINT } from "../utils/auth";
+import { locationSearchEndpoint } from "../utils/endpoints";
 
 /**
  * Metadata key that carries the provider's place ID on an answer picked from
@@ -204,16 +204,7 @@ export function buildLocationOption(answer: LocationPlace | string): SuggestionO
  * takes typed text.
  */
 export function locationEndpointFor(apiConfig?: APIConfig): string | null {
-  if (apiConfig?.locationEndpoint) return apiConfig.locationEndpoint;
-  const suggest = apiConfig?.endpoint ?? DEFAULT_SUGGEST_ENDPOINT;
-  // Split at the first "?" only: `split("?", 2)` would drop anything after a
-  // second one.
-  const at = suggest.indexOf("?");
-  const path = at < 0 ? suggest : suggest.slice(0, at);
-  const query = at < 0 ? "" : suggest.slice(at + 1);
-  if (!/\/suggest\/?$/.test(path)) return null;
-  const sibling = path.replace(/\/suggest\/?$/, "/locations/autocomplete");
-  return query ? `${sibling}?${query}` : sibling;
+  return locationSearchEndpoint(apiConfig);
 }
 
 /** Reads a place list off the wire, dropping entries without an ID or a name. */

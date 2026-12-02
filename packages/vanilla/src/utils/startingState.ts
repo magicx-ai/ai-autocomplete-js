@@ -1,10 +1,12 @@
 import type { APIConfig, AutocompleteResponse } from "../shared-types";
-import { CDN_HOSTS, DEFAULT_SUGGEST_ENDPOINT } from "./auth";
+import { appendPath, startingStateBase } from "./endpoints";
 
 /**
- * The URL a product's starting state is read from: beside the suggestion
- * endpoint (`…/suggest` → `…/starting-state/{productId}`), so it is served by
- * the same environment, on that environment's CDN host when it has one. The
+ * The URL a product's starting state is read from: `/{productId}` and the
+ * language path appended to `apiConfig.startingStateEndpoint` when set, else
+ * to the suggestion endpoint's sibling (`…/suggest` →
+ * `…/starting-state/{productId}`), so it is served by the same environment,
+ * on that environment's CDN host when it has one (see ./endpoints). The
  * language code follows. Traditional tags `zh-Hant`, `zh-TW`, `zh-HK` and
  * `zh-MO` use `zh-TW`, regardless of case or underscores. A script subtag
  * takes priority over the region: `Hant` uses `zh-TW`, while `Hans` uses `zh`.
@@ -18,16 +20,9 @@ export function startingStateUrl(
   apiConfig?: APIConfig,
   language?: string,
 ): string | undefined {
-  const endpoint = apiConfig?.endpoint ?? DEFAULT_SUGGEST_ENDPOINT;
-  const url = endpoint.replace(
-    /\/suggest(?=[?#]|$)/,
-    `/starting-state/${encodeURIComponent(productId)}${languagePath(language)}`,
-  );
-  if (url === endpoint) return undefined;
-  return url.replace(/^https:\/\/([^/?#]+)/, (origin, host: string) => {
-    const cdnHost = CDN_HOSTS.get(host);
-    return cdnHost ? `https://${cdnHost}` : origin;
-  });
+  const base = startingStateBase(apiConfig);
+  if (base === null) return undefined;
+  return appendPath(base, `/${encodeURIComponent(productId)}${languagePath(language)}`);
 }
 
 /** Returns the regional registry code path, else the primary subtag path or an empty string. */

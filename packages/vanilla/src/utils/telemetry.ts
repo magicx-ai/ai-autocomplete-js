@@ -1,11 +1,6 @@
 import type { APIConfig } from "../shared-types";
-import {
-  buildApiKeyAuthHeader,
-  buildHeaders,
-  DEFAULT_SUGGEST_ENDPOINT,
-  getTokenManager,
-  isAccessTokenConfig,
-} from "./auth";
+import { buildApiKeyAuthHeader, buildHeaders, getTokenManager, isAccessTokenConfig } from "./auth";
+import { telemetryEndpoint } from "./endpoints";
 
 /** Under the 64KB keepalive quota (bytes, not characters), leaving room for headers. */
 const MAX_KEEPALIVE_BODY_BYTES = 60_000;
@@ -54,18 +49,6 @@ export interface TelemetryEvent {
 }
 
 /**
- * Telemetry sits next to /suggest on the server, so we derive the URL by
- * rewriting the trailing `/suggest` segment. This preserves whatever origin
- * and path-prefix the consumer configured — including relative dev-proxy
- * paths like "/api/suggest" → "/api/telemetry/events" or "/ac/api/suggest" →
- * "/ac/api/telemetry/events".
- */
-function deriveTelemetryEndpoint(suggestEndpoint?: string): string {
-  const base = suggestEndpoint ?? DEFAULT_SUGGEST_ENDPOINT;
-  return base.replace(/\/suggest(\?|#|$)/, "/telemetry/events$1");
-}
-
-/**
  * Resolves Authorization header using the same logic as /suggest:
  * - accessToken mode → Bearer from TokenManager
  * - apiKey mode → Bearer/Basic from configured key
@@ -87,8 +70,11 @@ async function resolveAuthHeader(apiConfig?: APIConfig): Promise<string | null> 
  * across endpoints.
  */
 export async function sendTelemetry(event: TelemetryEvent): Promise<void> {
+  // `apiConfig.telemetryEndpoint`, else beside the suggestion endpoint; none
+  // (nothing is sent) for a suggestion endpoint not ending in `/suggest`.
+  const endpoint = telemetryEndpoint(event.apiConfig);
+  if (!endpoint) return;
   try {
-    const endpoint = deriveTelemetryEndpoint(event.apiConfig?.endpoint);
     const headers = buildHeaders(event.apiConfig);
     const authHeader = await resolveAuthHeader(event.apiConfig);
     if (authHeader) headers.Authorization = authHeader;

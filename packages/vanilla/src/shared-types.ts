@@ -549,13 +549,36 @@ export type AppearanceMode = "light" | "dark" | "auto";
 
 // === Configuration ===
 interface APIConfigBase {
+  /**
+   * Where suggestion requests go. Defaults to the hosted Intent-1 service's
+   * suggestion endpoint (`…/api/suggest`). Point it at your own
+   * server or proxy to replace it. When it ends in `/suggest`, the telemetry,
+   * starting-state and location search endpoints default to its siblings;
+   * otherwise set each of them, or that request is not sent (see each option).
+   */
   endpoint?: string;
   /**
    * Where the location search lives. Defaults to the `endpoint`'s sibling
    * `…/locations/autocomplete` (`/api/suggest` → `/api/locations/autocomplete`).
-   * Set it when `endpoint` points at a proxy with its own path.
+   * Set it when `endpoint` points at a proxy with its own path; without it,
+   * such an endpoint has no location search and the field takes typed text.
    */
   locationEndpoint?: string;
+  /**
+   * Where telemetry events are POSTed. Defaults to the `endpoint`'s sibling
+   * `…/telemetry/events` (`/api/suggest` → `/api/telemetry/events`). Set it
+   * when `endpoint` does not end in `/suggest`; without it, no telemetry is
+   * sent for such an endpoint.
+   */
+  telemetryEndpoint?: string;
+  /**
+   * The base a product's starting state is read from with a GET, before
+   * `/{productId}` and the language path (`…/starting-state/{productId}/es`).
+   * Defaults to the `endpoint`'s sibling `…/starting-state`. Set it when
+   * `endpoint` does not end in `/suggest`; without it, the starting state is
+   * asked for with an ordinary suggestion request. Used only with `productId`.
+   */
+  startingStateEndpoint?: string;
   appIdentifier?: string;
   headers?: Record<string, string>;
 }

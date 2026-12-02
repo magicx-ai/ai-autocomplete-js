@@ -49,8 +49,11 @@ That's a complete, working search box. The quick starts for
 
 ## Getting an API key
 
-The SDKs are open source; suggestions come from the hosted Intent-1 service,
-which needs a key.
+By default, suggestions come from the hosted Intent-1 service, which needs a
+key. The hosted service is the default, not a requirement: every endpoint the
+SDK calls can point at your own server instead — see
+[Using your own server](./packages/vanilla/REFERENCE.md#using-your-own-server).
+To use the hosted service:
 
 1. Create your product at <https://ai-autocomplete.com/edit/logic> — it sets
    what the box suggests.
@@ -92,4 +95,11 @@ as described in [SECURITY.md](./SECURITY.md).
 
 ## License
 
-[MIT](./LICENSE)
+The SDK in this repository is licensed under the [MIT License](./LICENSE).
+
+By default the SDK sends requests to the hosted Intent-1 service operated by
+MagicX. That server call is modular: every endpoint is configurable, and the
+default can be replaced with a self-hosted or third-party server (see
+["Using your own server"](./packages/vanilla/REFERENCE.md#using-your-own-server)).
+
+The hosted Intent-1 service is a separate service, governed by MagicX's own Terms & Conditions, not by the SDK's license. The MIT license covers the SDK code only. No rights in the hosted service or in any server-side method are granted through it.

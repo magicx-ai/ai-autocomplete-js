@@ -25,7 +25,8 @@ import { describe, expect, it } from "vitest";
  * Fitting whole also put text on npm that the cut-off used to hide: the
  * vanilla and react READMEs ended "Private package. All rights reserved."
  * beside the MIT license npm reads from `package.json`. The last block keeps
- * each README's License section in line with its manifest.
+ * each README's License section in line with its manifest: it must open by
+ * naming that license.
  *
  * Like its siblings, this reads the source tree rather than `dist/` or a
  * tarball, because CI builds after it tests.
@@ -89,7 +90,15 @@ describe("each package's README states the license its package.json declares", (
       const { license } = JSON.parse(read(`packages/${pkg}/package.json`));
       const after = read(`packages/${pkg}/README.md`).split(/^## License$/m)[1];
       expect(after).toBeDefined();
-      expect((after ?? "").split(/^#/m)[0].trim()).toBe(`${license}.`);
+      const section = (after ?? "").split(/^#/m)[0];
+      // The section opens by naming the manifest's license, and grants nothing
+      // that contradicts it.
+      expect(section).toMatch(
+        new RegExp(
+          `^\\s*The SDK in this repository is licensed under the \\[${license} License\\]`,
+        ),
+      );
+      expect(section).not.toMatch(/all rights reserved/i);
     });
   }
 });
