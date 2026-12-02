@@ -867,7 +867,7 @@ For styling beyond the CSS variables, target these stable `data-aia-*` attribute
 | `[data-aia-hint-el]` | The empty box's hint: the lead-in and the first starting options, one at a time. Tune via `--aia-hint-color` / `--aia-hint-font-weight` / `--aia-hint-icon-opacity` |
 | `[data-aia-option]` | Each suggestion option |
 | `[data-aia-scroll-arrow]` | The "more below" arrow on the dropdown — carries `data-aia-visible` while shown |
-| `[data-aia-dropdown]` | The dropdown root (listbox). Carries `data-aia-has-products` while the product strip has cards, and `data-aia-fit` while it is fitted to a short screen (see [Short screens](#short-screens)). |
+| `[data-aia-dropdown]` | The dropdown root (listbox). Carries `data-aia-has-products` while the product strip has cards, and `data-aia-fit` while it is fitted to a short screen (see [Short screens](./README.md#short-screens)). |
 | `[data-aia-datepicker]` | The calendar, rendered in place of the option list for a date parameter |
 | `[data-aia-time-wheel]` | The time wheel, rendered in place of the option list for a time parameter |
 | `[data-aia-location]` | The location search, rendered in place of the option list for a location parameter without options (`[data-aia-location-input]` is its field, `[data-aia-location-row]` each place) |
@@ -943,6 +943,10 @@ server, a proxy, or a third-party service instead.
 | Starting state (only with `productId`) | `GET {base}/{productId}/{language}` | `startingStateEndpoint` (the base) | beside `endpoint`: `…/starting-state` |
 | Location search | `POST {locationEndpoint}` | `locationEndpoint` | beside `endpoint`: `…/locations/autocomplete` |
 | Telemetry events | `POST {telemetryEndpoint}` | `telemetryEndpoint` | beside `endpoint`: `…/telemetry/events` |
+
+On the hosted service, the starting state is served from its CDN host
+(`cdn.ai-autocomplete.com`) rather than the API host, so an allowlist for the
+default setup (a Content Security Policy's `connect-src`, say) needs both.
 
 "Beside `endpoint`" means the `/suggest` at the end of the endpoint's path is
 replaced, keeping its origin, any path prefix and query

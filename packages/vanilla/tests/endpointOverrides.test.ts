@@ -29,6 +29,11 @@ afterAll(() => {
   server.close();
 });
 
+/** The hosted service's domain or any of its subdomains, compared on the parsed hostname. */
+function isHostedHost(hostname: string): boolean {
+  return hostname === "ai-autocomplete.com" || hostname.endsWith(".ai-autocomplete.com");
+}
+
 const TELEMETRY_EVENT = {
   type: "pill" as const,
   source: "full-sdk" as const,
@@ -101,12 +106,14 @@ describe("a widget with every endpoint overridden", () => {
 
     expect(requests.length).toBeGreaterThan(1);
     expect(requests.every((url) => new URL(url).host === "search.example.com")).toBe(true);
-    expect(requests.some((url) => url.includes("ai-autocomplete.com"))).toBe(false);
+    expect(requests.some((url) => isHostedHost(new URL(url).hostname))).toBe(false);
     // No connection to the hosted image CDN is warmed either.
     const hints = [...document.head.querySelectorAll('link[rel="preconnect"]')];
-    expect(hints.some((link) => link.getAttribute("href")?.includes("ai-autocomplete.com"))).toBe(
-      false,
-    );
+    expect(
+      hints.some((link) =>
+        isHostedHost(new URL(link.getAttribute("href") ?? "", location.href).hostname),
+      ),
+    ).toBe(false);
     instance.destroy();
   });
 });
