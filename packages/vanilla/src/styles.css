@@ -178,28 +178,6 @@
   background: var(--aia-completed-pill-bg-active, rgba(189, 189, 189, 0.35));
 }
 
-/* A chip whose removal finds items when the search found none (custom_fields.blocking_filters).
-   Greyed out at half opacity. After the hover rule, so it stays greyed while pointed at. */
-:where(.magicx-aia-input) strong.magicx-aia-segment--blocking {
-  opacity: var(--aia-blocking-chip-opacity, 0.5);
-}
-
-/* The × of a greyed chip keeps its normal weight: its opacity multiplies with the chip's, so it is divided back out. */
-:where(.magicx-aia-input) strong.magicx-aia-segment--blocking span.magicx-aia-segment-remove {
-  opacity: calc(var(--aia-chip-remove-opacity, 0.32) / var(--aia-blocking-chip-opacity, 0.5));
-}
-
-@media (hover: hover) {
-  :where(.magicx-aia-input)
-    strong.magicx-aia-segment--blocking
-    span.magicx-aia-segment-remove:hover {
-    opacity: calc(
-      var(--aia-chip-remove-opacity-hover, 0.7) /
-      var(--aia-blocking-chip-opacity, 0.5)
-    );
-  }
-}
-
 /* The picked option's icon inside a completed chip (see `icon_svg` on
    CompletedParamState). Inline-block, one em square and sat on the text
    baseline; the chip is one inline-block, so the icon never ends a line
