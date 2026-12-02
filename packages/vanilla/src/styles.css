@@ -2818,7 +2818,17 @@
   flex: 0 0 18px;
   width: 18px;
   height: 18px;
-  border: 1px solid var(--aia-border);
+  /* Its own border, not the dropdown's: stores often set --aia-border
+     faint or transparent, which left the box visible only on hover. */
+  border: 1.5px solid
+    var(
+      --aia-checkbox-border,
+      color-mix(
+        in srgb,
+        var(--aia-option-color, var(--aia-color-text-default, #262626)) 65%,
+        transparent
+      )
+    );
   border-radius: 6px;
   background: var(--aia-surface);
   color: transparent;
