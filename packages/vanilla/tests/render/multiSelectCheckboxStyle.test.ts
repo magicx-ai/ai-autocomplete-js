@@ -53,6 +53,8 @@ function declarations(css: string, selector: string): Record<string, string> {
         resolved[property] = declaration
           .slice(colon + 1)
           .replace(/\s+/g, " ")
+          .replace(/\(\s+/g, "(")
+          .replace(/\s+\)/g, ")")
           .trim();
       }
     }
@@ -162,7 +164,8 @@ describe.each([
       width: "18px",
       height: "18px",
       flex: "0 0 18px",
-      border: "1px solid var(--aia-border)",
+      border:
+        "1.5px solid var(--aia-checkbox-border, color-mix(in srgb, var(--aia-option-color, var(--aia-color-text-default, #262626)) 65%, transparent))",
       "border-radius": "6px",
       background: "var(--aia-surface)",
       color: "transparent",
