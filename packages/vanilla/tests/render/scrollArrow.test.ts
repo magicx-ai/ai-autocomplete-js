@@ -10,6 +10,7 @@ import {
   SCROLL_ARROW_FADE_MS,
   SCROLL_ARROW_SCROLL_IDLE_MS,
   SCROLL_ARROW_VISIBLE_ATTR,
+  SCROLL_TRACK_RIGHT_VAR,
   type ScrollArrowController,
 } from "../../src/render/scrollArrow";
 
@@ -495,6 +496,41 @@ describe("scroll arrow", () => {
     controller = attachScrollArrow({ dropdown, grid, button });
     // The grid-edge seat, 220 - (20 + 180) + 8 = 28, not one on the ghost's label.
     expect(button.style.getPropertyValue(SCROLL_ARROW_BOTTOM_VAR)).toBe("28px");
+  });
+
+  it("re-seats the scrollbar on the panel's right edge when the panel resizes", () => {
+    // The panel's width glides while the grid stays pinned, so only the
+    // panel resizes: the bar must follow it, not wait for the next render.
+    const callbacks: ResizeObserverCallback[] = [];
+    const observed: Element[] = [];
+    const Original = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = class {
+      constructor(cb: ResizeObserverCallback) {
+        callbacks.push(cb);
+      }
+      observe(el: Element) {
+        observed.push(el);
+      }
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
+    try {
+      addOptions(grid, 9);
+      fakeScrollBox(grid, { scrollHeight: 364, clientHeight: 179 });
+      let panelWidth = 520; // mid-glide, still at the old width
+      Object.defineProperty(dropdown, "clientWidth", { configurable: true, get: () => panelWidth });
+      Object.defineProperty(grid, "offsetLeft", { configurable: true, get: () => 12 });
+      Object.defineProperty(grid, "offsetParent", { configurable: true, get: () => dropdown });
+      Object.defineProperty(grid, "offsetWidth", { configurable: true, get: () => 300 });
+      controller = attachScrollArrow({ dropdown, grid, button });
+      expect(observed).toContain(dropdown);
+      expect(button.style.getPropertyValue(SCROLL_TRACK_RIGHT_VAR)).toBe("208px");
+      panelWidth = 324; // the glide lands
+      for (const cb of callbacks) cb([], {} as ResizeObserver);
+      expect(button.style.getPropertyValue(SCROLL_TRACK_RIGHT_VAR)).toBe("12px");
+    } finally {
+      globalThis.ResizeObserver = Original;
+    }
   });
 
   it("destroy() hides the arrow and stops listening", () => {

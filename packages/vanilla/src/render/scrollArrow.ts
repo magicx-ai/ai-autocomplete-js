@@ -44,7 +44,8 @@ import { countTracks } from "./panelHugWidth";
  *   option group (`data-aia-group` on the grid changed) keeps the arrow hidden
  *   until the rows' entrance animation has settled, because a row mid-rise
  *   still extends the scrollable area and would flash the arrow on.
- * - The controller listens for the grid's own `scroll` and size changes itself.
+ * - The controller listens for the grid's own `scroll` and for size changes of
+ *   the grid and the dropdown itself.
  * - `destroy()` when the grid or dropdown goes away.
  */
 
@@ -431,6 +432,11 @@ export function attachScrollArrow({
       evaluate();
     });
     resizeObserver.observe(grid);
+    // The panel too: the scrollbar's right edge is measured against it, and
+    // its width glides while the grid stays pinned to the glide's target, so
+    // the grid alone never resizes and the bar would sit where the panel's
+    // edge was mid-glide (inside the options) until the next render.
+    resizeObserver.observe(dropdown);
   }
 
   update();
