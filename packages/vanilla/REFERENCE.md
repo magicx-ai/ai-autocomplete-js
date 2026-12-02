@@ -974,7 +974,9 @@ The suggestion, location search and telemetry requests carry the same
 headers: `Content-Type: application/json`, your `apiConfig.headers`,
 `X-App-Identifier` when `appIdentifier` is set, and an `Authorization` header
 from your API key or access token. The starting-state GET carries none of
-them and no credentials, so it can be served from a cache. With your own
+them (no custom headers and no `Authorization`), so it can be served from a
+cache; as a plain GET it still sends the page's cookies to a same-origin
+endpoint. With your own
 endpoint, the SDK opens no connection to the hosted service's hosts, including
 the image CDN it otherwise warms up; images load from whatever URLs your
 responses carry.

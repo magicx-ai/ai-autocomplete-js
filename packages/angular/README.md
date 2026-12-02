@@ -795,4 +795,4 @@ MagicX. That server call is modular: every endpoint is configurable, and the
 default can be replaced with a self-hosted or third-party server (see
 ["Using your own server"](./REFERENCE.md#using-your-own-server)).
 
-The hosted Intent-1 service is a separate service, governed by MagicX's own Terms & Conditions, not by the SDK's license. The MIT license covers the SDK code only. No rights in the hosted service or in any server-side method are granted through it.
+The hosted Intent-1 service is a separate service, governed by MagicX's own [Terms & Conditions](https://ai-autocomplete.com/legal/terms), not by the SDK's license. The MIT license covers the SDK code only. No rights in the hosted service or in any server-side method are granted through it.
