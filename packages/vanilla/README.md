@@ -232,7 +232,7 @@ Pass `onProductAddToCart` and every card that isn't sold out gets a cart button;
 
 Each response that read the catalog says which of the query's constraints it applied (`applied_filters`), which it dropped (`dropped_filters`) and how many items are left (`items.total`). Read it from `customFields` on state, or from `custom_fields` on `AutocompleteResult`. `null` means no catalog was read for that response. Details: [REFERENCE.md](https://unpkg.com/@magicx-eng/ai-autocomplete-vanilla/REFERENCE.md), under "The catalog report".
 
-When the search finds no item, `blocking_filters` names each condition whose removal finds items, with the count. The SDK greys out those chips and gives each a "×" that removes it, even with `showChipRemove` off. The chips are on state as `blockingChips`; the opacity is the `--aia-blocking-chip-opacity` token (default `0.5`).
+When the search finds no item, `blocking_filters` names each condition whose removal finds items, with the count. The SDK gives each of those chips a "×" that removes it, even with `showChipRemove` off; the chips look the same as every other chip. The chips are on state as `blockingChips`, and each carries the class `magicx-aia-segment--blocking` for a page that wants to style them.
 
 #### Change product cards before display
 
