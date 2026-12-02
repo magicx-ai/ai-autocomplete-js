@@ -1,11 +1,12 @@
 import type { AutocompleteResponse } from "@magicx-eng/ai-autocomplete-vanilla";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { createRef } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { AIAutocomplete } from "../src/AIAutocomplete";
 import type { AIAutocompleteHandle, AIAutocompleteProps } from "../src/types";
 import { server } from "./mocks/server";
+import { untilDom } from "./untilDom";
 
 /**
  * A submit and a product tap hand the shopper off to the store's own page,
@@ -89,8 +90,8 @@ const cards = () => Array.from(document.querySelectorAll<HTMLElement>("[data-aia
 async function open(props: Props = {}) {
   const view = render(widget(props));
   fireEvent.focus(screen.getByRole("combobox"));
-  await waitFor(() => expect(cards()).toHaveLength(2));
-  await waitFor(() => expect(seeAll()).not.toBeDisabled());
+  await untilDom(() => expect(cards()).toHaveLength(2));
+  await untilDom(() => expect(seeAll()).not.toBeDisabled());
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   return view;
 }

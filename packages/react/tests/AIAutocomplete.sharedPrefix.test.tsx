@@ -3,7 +3,7 @@ import type {
   AutocompleteResponse,
   Suggestion,
 } from "@magicx-eng/ai-autocomplete-vanilla";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { AIAutocomplete } from "../src/AIAutocomplete";
@@ -34,22 +34,21 @@ function respond(body: AutocompleteRequest): AutocompleteResponse {
   };
 }
 
-async function pick(text: string) {
-  await vi.waitFor(() => {
-    const option = screen.getAllByRole("option").find((el) => el.textContent === text);
-    expect(option).toBeDefined();
-    expect(option?.hasAttribute("data-aia-loading")).toBe(false);
-  });
-  const option = screen.getAllByRole("option").find((el) => el.textContent === text);
-  // biome-ignore lint/style/noNonNullAssertion: waited for above
-  fireEvent.click(option!);
+function pick(text: string) {
+  const option = screen.getByRole("option", { name: text, exact: true });
+  expect(option.hasAttribute("data-aia-loading")).toBe(false);
+  fireEvent.click(option);
 }
 
 beforeAll(() => {
   vi.stubEnv("MAGICX_AI_AUTOCOMPLETE_API_KEY", "mk_test_key");
   server.listen({ onUnhandledRequest: "error" });
 });
-afterEach(() => server.resetHandlers());
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  server.resetHandlers();
+});
 afterAll(() => {
   server.close();
   vi.unstubAllEnvs();
@@ -57,7 +56,21 @@ afterAll(() => {
 
 describe("AIAutocomplete — an answer that starts with an earlier answer", () => {
   it("renders the size and the material as their own chips (m → mesh)", async () => {
+    vi.useFakeTimers();
+    const onResult = vi.fn();
     const requests: AutocompleteRequest[] = [];
+
+    async function receiveResponse(action: () => void) {
+      await act(async () => {
+        const response = new Promise<void>((resolve) => {
+          onResult.mockImplementationOnce(() => resolve());
+        });
+        action();
+        await response;
+        // Finish the 170ms press, 100ms skeleton fade, and 650ms chip reveal.
+        await vi.advanceTimersByTimeAsync(650);
+      });
+    }
     server.use(
       http.post("https://api.ai-autocomplete.com/api/suggest", async ({ request }) => {
         const body = (await request.json()) as AutocompleteRequest;
@@ -65,11 +78,12 @@ describe("AIAutocomplete — an answer that starts with an earlier answer", () =
         return HttpResponse.json(respond(body));
       }),
     );
-    render(<AIAutocomplete onSubmit={vi.fn()} />);
-
-    await pick("m");
-    await pick("mesh");
-    await vi.waitFor(() => expect(requests.length).toBe(3));
+    await receiveResponse(() => {
+      render(<AIAutocomplete onSubmit={vi.fn()} onResult={onResult} />);
+    });
+    await receiveResponse(() => pick("m"));
+    await receiveResponse(() => pick("mesh"));
+    expect(requests).toHaveLength(3);
 
     const editor = screen.getByRole("combobox");
     expect(editor.textContent).toBe("Women's shoes in m mesh ");
