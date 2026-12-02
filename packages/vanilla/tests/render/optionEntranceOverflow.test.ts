@@ -101,6 +101,19 @@ describe.each(
     expect(content).toContain("animation-delay: var(--aia-option-enter-delay, 0ms);");
   });
 
+  it("each entrance keyframe also moves a property Chrome paints normally", () => {
+    // Regression: after a pick with the pointer off the panel, an option could
+    // stay invisible until it was hovered. Chrome runs an animation of only
+    // opacity or transform apart from normal painting, and a row still running
+    // one when the panel's dissolve ended stayed on its first frame. A keyframe
+    // that also moves `outline-offset` keeps the entrance with normal painting.
+    const flat = copy.css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ");
+    for (const name of [copy.rise, copy.fade]) {
+      const frames = flat.match(new RegExp(`@keyframes ${name} \\{ from \\{([^}]*)\\}`));
+      expect(frames?.[1], name).toContain("outline-offset: 0.5px;");
+    }
+  });
+
   it("the live-match step back never changes the row's own opacity", () => {
     // Same iOS rule: the dimming is a filter on the inner content.
     for (const body of rules(copy.css, copy.cell)) {
