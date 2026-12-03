@@ -85,7 +85,11 @@ const TARBALL_BUDGETS = {
   // (the busy states, their listeners and docs, mostly carried into
   // sourcesContent) added 22 KB. Measured then: 997.1 KB; 1300 KB is that
   // plus ~30%.
-  "@magicx-eng/ai-autocomplete-vanilla": 1300 * 1024,
+  //
+  // Vanilla re-baselined again when the script-tag build landed: a fourth
+  // output, dist/index.global.js (399 KB), plus its sourcemap (1.2 MB, mostly
+  // sourcesContent). Measured then: 1553.1 KB; 2025 KB is that plus ~30%.
+  "@magicx-eng/ai-autocomplete-vanilla": 2025 * 1024,
   "@magicx-eng/ai-autocomplete-angular": 760 * 1024,
 };
 
