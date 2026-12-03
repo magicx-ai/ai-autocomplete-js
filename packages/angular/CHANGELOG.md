@@ -1,5 +1,12 @@
 # @magicx-eng/ai-autocomplete-angular
 
+## 0.65.7
+
+### Patch Changes
+
+- Updated dependencies [f41a1fd]
+  - @magicx-eng/ai-autocomplete-vanilla@0.83.0
+
 ## 0.65.6
 
 ### Patch Changes

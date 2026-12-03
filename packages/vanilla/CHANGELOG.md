@@ -1,5 +1,11 @@
 # @magicx-eng/ai-autocomplete-vanilla
 
+## 0.83.0
+
+### Minor Changes
+
+- f41a1fd: Add a script-tag build for sites without a bundler. `dist/index.global.js` sets `window.MagicxAIAutocomplete`, and the package's `unpkg` and `jsdelivr` fields point to it, so `https://cdn.jsdelivr.net/npm/@magicx-eng/ai-autocomplete-vanilla@<version>/dist/index.global.js` serves it. The build now fails when that file is missing or does not expose `AIAutocomplete`.
+
 ## 0.82.1
 
 ### Patch Changes

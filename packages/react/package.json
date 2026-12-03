@@ -1,6 +1,6 @@
 {
   "name": "@magicx-eng/ai-autocomplete-react",
-  "version": "0.67.6",
+  "version": "0.67.7",
   "description": "Intent-1 for React: add real-time AI suggestions to any text box and guide users to what your product can do, across search, commerce, agents, and more. Drop-in component or dropdown + hook.",
   "homepage": "https://magicx.ai/intent-1/docs/react/getting-started",
   "repository": {
