@@ -72,7 +72,7 @@ function renderComposer(forward: Forward) {
       else autocomplete.handleKeyDown(event);
       seen.push({ key: event.key, defaultPrevented: event.defaultPrevented });
       if (event.defaultPrevented) return;
-      if (event.key === "Enter" && !event.shiftKey) send();
+      if (event.key === "Enter") send();
     };
     return (
       <>
@@ -121,6 +121,16 @@ describe.each<Forward>([
     expect(state().dropdownProps.activeIndex).toBe(-1);
 
     fireEvent.keyDown(field, { key: "Enter" });
+
+    expect(seen.at(-1)).toEqual({ key: "Enter", defaultPrevented: true });
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("reads as prevented for Shift+Enter too", async () => {
+    const { field, send, onSubmit, seen } = await openWithOptions(forward);
+
+    fireEvent.keyDown(field, { key: "Enter", shiftKey: true });
 
     expect(seen.at(-1)).toEqual({ key: "Enter", defaultPrevented: true });
     expect(onSubmit).toHaveBeenCalledTimes(1);
