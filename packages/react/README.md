@@ -452,7 +452,7 @@ The headless hook for Tier 2 and Tier 3. Accepts the same options as `<AIAutocom
 | Field | Type | Description |
 |---|---|---|
 | `handleTextChange` | `(text: string) => void` | Forward the input's current plain text on every edit. |
-| `handleKeyDown` | `(e: KeyboardEvent) => void` | Forward a key event so the dropdown can handle Arrow/Enter/Tab/Escape while open. Check `event.defaultPrevented` to see if it was consumed. |
+| `handleKeyDown` | `(e: KeyboardEvent) => void` | Forward a key event so the dropdown can handle Arrow/Enter/Tab/Escape while open. Check `event.defaultPrevented` afterwards, on the React event as on the browser one, to see if it was consumed. Enter is always consumed, Shift+Enter included: it picks the highlighted option, or else submits through `onSubmit`, so send from `onSubmit` rather than from your own Enter handler. With no `onSubmit`, Enter does nothing. |
 | `setFocused` | `(focused: boolean) => void` | Notify the engine the input gained or lost focus. |
 | `handleCaretMove` | `(offset: number) => void` | Report the caret position (plain-text offset) so arrow keys can move into the dropdown. |
 
@@ -460,7 +460,7 @@ The headless hook for Tier 2 and Tier 3. Accepts the same options as `<AIAutocom
 
 | Field | Type | Description |
 |---|---|---|
-| `inputProps` | `object` | Spread onto a `<textarea>`. Includes `value`, `placeholder`, `onChange`, `onKeyDown`, and ARIA attributes. |
+| `inputProps` | `object` | Spread onto a `<textarea>`. Includes `value`, `placeholder`, `onChange`, `onKeyDown`, and ARIA attributes. If you wrap `onKeyDown`, call it first and return when `event.defaultPrevented` is true, as for `handleKeyDown`. |
 | `dropdownProps` | `AIAutocompleteDropdownProps` | Spread onto `<AIAutocompleteDropdown />`. Carries the options, `activeIndex`, `onSelect` / `onHighlight`, pills, open state, `optionsPosition`, and the product strip's `products` / `productImageFallback` / `showProductVendor` / `onProductSelect` / `onProductAddToCart` (only when the hook has one) / `onProductFocusChange` — read these directly to render your own dropdown in Tier 3. |
 
 ### `<AIAutocompleteDropdown />`

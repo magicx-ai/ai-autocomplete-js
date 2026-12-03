@@ -167,6 +167,12 @@ interface CoreActions {
   handleBlur: () => void;
 }
 
+// React copies `defaultPrevented` when it creates its event, so a key the core
+// prevented on the browser event still reads as unprevented to the app.
+function preventIfNativePrevented(e: KeyboardEvent<HTMLElement>) {
+  if (e.nativeEvent.defaultPrevented && !e.defaultPrevented) e.preventDefault();
+}
+
 export function useAIAutocomplete({
   onSubmit,
   onResult,
@@ -470,8 +476,12 @@ export function useAIAutocomplete({
       handleTextChange: (value) => instanceRef.current?.handleTextChange(value),
       handleCompositionText: (value) => instanceRef.current?.handleCompositionText(value),
       handleKeyDown: (e) => {
-        const native = "nativeEvent" in e ? e.nativeEvent : e;
-        instanceRef.current?.handleKeyDown(native);
+        if (!("nativeEvent" in e)) {
+          instanceRef.current?.handleKeyDown(e);
+          return;
+        }
+        instanceRef.current?.handleKeyDown(e.nativeEvent);
+        preventIfNativePrevented(e);
       },
       setFocused: (focused) => instanceRef.current?.setFocused(focused),
       startEditingParam: (paramId) => instanceRef.current?.startEditingParam(paramId),
@@ -537,6 +547,7 @@ export function useAIAutocomplete({
 
   const handleKeyDownTextarea = useCallback((e: KeyboardEvent<HTMLTextAreaElement>) => {
     instanceRef.current?.handleKeyDown(e.nativeEvent);
+    preventIfNativePrevented(e);
   }, []);
 
   // Snapshot the live instance + state for this render.
