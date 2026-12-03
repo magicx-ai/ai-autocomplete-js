@@ -28,6 +28,21 @@ new AIAutocomplete(document.getElementById("autocomplete-root")!, {
 
 Pass an empty container element, such as a `div`. The widget builds its own input inside it. Styles are injected at runtime, so there is no CSS file to import.
 
+### Without a bundler
+
+Sites with no build step can load the browser build with a script tag. It sets `window.MagicxAIAutocomplete`. Pin the version you tested.
+
+```html
+<div id="autocomplete-root"></div>
+<script src="https://cdn.jsdelivr.net/npm/@magicx-eng/ai-autocomplete-vanilla@VERSION/dist/index.global.js"></script>
+<script>
+  new MagicxAIAutocomplete.AIAutocomplete(document.getElementById("autocomplete-root"), {
+    apiConfig: { apiKey: "pk_v1_your_public_key" },
+    onSubmit: (result) => console.log(result.query),
+  });
+</script>
+```
+
 To get a key, create your product at https://ai-autocomplete.com/edit/logic (it sets what the box suggests), then create a public key at https://ai-autocomplete.com/account/keys. Public keys start with `pk_v1_` and are safe to ship in the browser.
 
 - Docs: https://magicx.ai/intent-1/docs/vanilla/getting-started

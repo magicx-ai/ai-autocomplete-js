@@ -23,7 +23,8 @@ const bundledStyles = [
 
 export default defineConfig({
   entry: ["src/index.ts"],
-  format: ["esm", "cjs"],
+  // iife is the script-tag build: dist/index.global.js sets window.MagicxAIAutocomplete.
+  format: ["esm", "cjs", "iife"],
   dts: true,
   sourcemap: true,
   clean: true,
