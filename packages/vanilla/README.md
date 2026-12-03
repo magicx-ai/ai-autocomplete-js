@@ -30,7 +30,7 @@ Pass an empty container element, such as a `div`. The widget builds its own inpu
 
 ### Without a bundler
 
-Sites with no build step can load the browser build with a script tag. It sets `window.MagicxAIAutocomplete`. Pin the version you tested.
+Sites with no build step can load the browser build with a script tag. It sets `window.MagicxAIAutocomplete`. Replace `VERSION` with the published version you tested.
 
 ```html
 <div id="autocomplete-root"></div>
