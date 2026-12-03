@@ -1,9 +1,10 @@
 import type { AutocompleteResponse, Suggestion } from "@magicx-eng/ai-autocomplete-vanilla";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { AIAutocomplete } from "../src/AIAutocomplete";
 import { server } from "./mocks/server";
+import { untilDom } from "./untilDom";
 
 /**
  * Regression: the rows are keyed by their question. When the response landed,
@@ -55,25 +56,29 @@ afterAll(() => {
 
 describe("<AIAutocomplete /> loading skeleton fade-out", () => {
   it("keeps the same skeleton rows mounted from loading through the fade-out", async () => {
+    // The gate exists before the request does. Under load the skeleton can
+    // render before the handler runs, and a release sent then must not be lost.
     let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
     let count = 0;
     server.use(
       http.post("https://api.ai-autocomplete.com/api/suggest", async () => {
         count += 1;
         if (count === 1) return HttpResponse.json(response([TYPE, GOAL]));
-        await new Promise<void>((resolve) => {
-          release = resolve;
-        });
+        await gate;
         return HttpResponse.json(response([NEXT]));
       }),
     );
     const { container } = render(<AIAutocomplete />);
-    fireEvent.focus(await screen.findByRole("combobox"));
-    const options = await screen.findAllByRole("option");
-    expect(options).toHaveLength(3);
+    await untilDom(() => expect(screen.getByRole("combobox")).toBeInTheDocument());
+    fireEvent.focus(screen.getByRole("combobox"));
+    await untilDom(() => expect(screen.getAllByRole("option")).toHaveLength(3));
+    const options = screen.getAllByRole("option");
 
     fireEvent.click(options[1]);
-    await waitFor(() =>
+    await untilDom(() =>
       expect(container.querySelectorAll("[data-aia-option][data-aia-loading]")).toHaveLength(3),
     );
     const skeletonRows = Array.from(
@@ -84,16 +89,15 @@ describe("<AIAutocomplete /> loading skeleton fade-out", () => {
     // callback runs as a microtask right after the DOM write, before the
     // fade timer can fire. Polling with waitFor afterwards raced that timer
     // and flaked under load.
-    let fadingRows: Element[] | null = null;
-    const observer = new MutationObserver(() => {
-      if (fadingRows || !container.querySelector("[data-aia-skeleton-exiting]")) return;
-      fadingRows = Array.from(container.querySelectorAll("[data-aia-option]"));
+    const fadingRows = await new Promise<Element[]>((resolve) => {
+      const observer = new MutationObserver(() => {
+        if (!container.querySelector("[data-aia-skeleton-exiting]")) return;
+        observer.disconnect();
+        resolve(Array.from(container.querySelectorAll("[data-aia-option]")));
+      });
+      observer.observe(container, { subtree: true, childList: true, attributes: true });
+      release();
     });
-    observer.observe(container, { subtree: true, childList: true, attributes: true });
-    release();
-    await waitFor(() => expect(fadingRows).not.toBeNull());
-    observer.disconnect();
-    if (!fadingRows) throw new Error("fade-out never started");
     // Identity, not structure: a remounted row is structurally identical.
     expect(fadingRows).toHaveLength(skeletonRows.length);
     fadingRows.forEach((row, i) => {
@@ -102,6 +106,6 @@ describe("<AIAutocomplete /> loading skeleton fade-out", () => {
     for (const row of fadingRows) expect(row.hasAttribute("data-aia-loading")).toBe(true);
 
     // After the fade, the response's options replace them.
-    await waitFor(() => expect(screen.getAllByRole("option")[0]).toHaveTextContent("my team"));
+    await untilDom(() => expect(screen.getAllByRole("option")[0]).toHaveTextContent("my team"));
   });
 });

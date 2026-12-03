@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { describe, expect, it } from "vitest";
 import { computeSelectionPatch } from "../../src/selection/SelectionFlow";
 import type { CompletedParamState, Suggestion, SuggestionOption } from "../../src/shared-types";
@@ -156,28 +157,29 @@ function run(seed: number): "ok" | "known-limitation" {
 
     // Nothing lost: every answer still locates in the text.
     const { invalid } = reconcileParams(sim.text, sim.completedParams);
-    expect(invalid, context).toEqual([]);
+    assert.deepEqual(invalid, [], context);
 
     // Every answer renders once, in answer order, carrying its own text.
     const after = completedSpans(sim.text, sim.completedParams);
-    expect(
+    assert.deepEqual(
       after.map((s) => s.id),
+      sim.completedParams.map((p) => p.id),
       context,
-    ).toEqual(sim.completedParams.map((p) => p.id));
+    );
     for (const [i, span] of after.entries()) {
-      expect(span.value, context).toBe(sim.completedParams[i].text);
+      assert.equal(span.value, sim.completedParams[i].text, context);
     }
 
     // Earlier chips did not move: same start, same end, same text.
-    expect(after.slice(0, before.length), context).toEqual(before);
+    assert.deepEqual(after.slice(0, before.length), before, context);
 
     // The new answer is the last thing in the text, and nothing sits between
     // the last earlier chip and it but spaces.
-    expect(sim.text.endsWith(`${sim.completedParams.at(-1)?.text} `), context).toBe(true);
+    assert.equal(sim.text.endsWith(`${sim.completedParams.at(-1)?.text} `), true, context);
     const newSpan = after[after.length - 1];
     const lastBefore = before[before.length - 1];
     if (lastBefore) {
-      expect(sim.text.slice(lastBefore.end, newSpan.start).trim(), context).toBe("");
+      assert.equal(sim.text.slice(lastBefore.end, newSpan.start).trim(), "", context);
     }
 
     // A chip on a word-bounded answer is not glued into a neighbouring word.
@@ -185,24 +187,30 @@ function run(seed: number): "ok" | "known-limitation" {
       const first = sim.text[span.start];
       const last = sim.text[span.end - 1];
       if (WORD.test(first) && span.start > 0) {
-        expect(WORD.test(sim.text[span.start - 1]), `${context}\n  chip ${span.value}`).toBe(false);
+        assert.equal(
+          WORD.test(sim.text[span.start - 1]),
+          false,
+          `${context}\n  chip ${span.value}`,
+        );
       }
       if (WORD.test(last) && span.end < sim.text.length) {
-        expect(WORD.test(sim.text[span.end]), `${context}\n  chip ${span.value}`).toBe(false);
+        assert.equal(WORD.test(sim.text[span.end]), false, `${context}\n  chip ${span.value}`);
       }
     }
 
-    // The query carries one token per answer, each replacing that answer —
-    // never spliced into another word or into another token.
+    // The query carries one token per answer.
+    // Each token replaces its answer without splitting another word or token.
     const { rawQuery } = buildQuery(sim.text, sim.completedParams);
     const tokens = rawQuery.match(/\{\{[A-Z0-9_]+\}\}/g) ?? [];
-    expect(tokens.length, `${context}\n  query ${rawQuery}`).toBe(sim.completedParams.length);
+    assert.equal(tokens.length, sim.completedParams.length, `${context}\n  query ${rawQuery}`);
     let rebuilt = sim.text;
     for (const span of [...after].reverse()) {
       rebuilt = rebuilt.slice(0, span.start) + "§" + rebuilt.slice(span.end);
     }
-    expect(rawQuery.replace(/\{\{[A-Z0-9_]+\}\}/g, "§"), `${context}\n  query ${rawQuery}`).toBe(
+    assert.equal(
+      rawQuery.replace(/\{\{[A-Z0-9_]+\}\}/g, "§"),
       rebuilt,
+      `${context}\n  query ${rawQuery}`,
     );
   }
   return "ok";
