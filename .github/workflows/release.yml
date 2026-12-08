@@ -28,14 +28,14 @@ jobs:
       pull-requests: write
       id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # Full history so changeset can detect un-versioned changes.
           fetch-depth: 0
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: '.nvmrc'
           cache: 'pnpm'
@@ -130,7 +130,7 @@ jobs:
       - name: Create release PR or publish
         # Pinned to a specific release for supply-chain safety. Bump
         # intentionally — review release notes before moving the tag.
-        uses: changesets/action@v1.4.9
+        uses: changesets/action@v2.1.2
         with:
           publish: pnpm release
           version: pnpm version-packages
